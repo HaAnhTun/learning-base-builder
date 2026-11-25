@@ -4,11 +4,11 @@ description: Keeps a project's working state in .claude/state/ so each new sessi
 argument-hint: "init | resume | status"
 ---
 
-- `.claude/state/STATE.md`: hot state, at most 80 lines. A SessionStart hook injects it into every session (startup, resume, clear, compact).
+- `.claude/state/STATE.md`: hot state, at most 80 lines and 8,000 characters. A SessionStart hook injects it into every session (startup, resume, clear, compact).
 - `.claude/state/DECISIONS.md`: cold log, append-only. Read it when a past decision matters.
 - `.claude/state/archive/YYYY-MM.md`: Done items that aged out of STATE.md.
 
-Hooks (`scripts/state_hook.py`): SessionStart injects the state and flags it STALE when older than 14 days or 30+ commits behind. Stop blocks once per session when STATE.md is over 80 lines, fails the structure check (`python ${CLAUDE_SKILL_DIR}/scripts/state_hook.py check` runs it on demand), or project files changed after it (the state directory and `.claude/worktrees` are ignored), and blocks at the end of every turn while a state file holds a secret, but only once per chain of stop-hook continuations (`stop_hook_active` ends the chain), so remove the value at the first block. Hooks fail open: an erroring or timed-out hook lets the stop proceed, so keep secrets out of state files yourself. PreCompact tells the summary to keep the state.
+Hooks (`scripts/state_hook.py`): SessionStart injects the state and flags it STALE when older than 14 days or more than 30 commits behind, adds a NOTE with the newest commit subjects when HEAD is ahead of `head:`, and past 8,000 characters keeps Last session whole, cutting Done first, then Current state and Goal & scope, then the end of the longest other section, and names each cut in a closing note. Stop blocks once per session when STATE.md is over 80 lines or 8,000 characters, fails the structure check (`python ${CLAUDE_SKILL_DIR}/scripts/state_hook.py check` runs it on demand), or project files changed after it (deletions too), in the working tree or in commits since `head:` (the state directory and `.claude/worktrees` are ignored), and blocks at the end of every turn while a Markdown file under `.claude/state/` holds a secret, but only once per chain of stop-hook continuations (`stop_hook_active` ends the chain), so remove the value at the first block. Hooks fail open: an erroring or timed-out hook lets the stop proceed, so keep secrets out of state files yourself. PreCompact tells the summary to keep the state.
 
 Map the user's argument to one mode. No argument: run **update**.
 
@@ -44,12 +44,12 @@ Run at each milestone: a task finished, a decision made, a plan changed, before 
 5. Append a decision to DECISIONS.md only when it is costly to reverse, would surprise a newcomer without its context, and was chosen over real alternatives; record date, decision, why, alternatives rejected. [D5] [CCAR 18] (mattpocock/skills, MIT: domain-modeling)
 6. Write the Last session block: done, left half-done, first thing to do next.
 
-Done when STATE.md is within 80 lines, both header lines are current, and every decision from this session that passes the step 5 gate is in DECISIONS.md. When a Stop hook blocked on a secret, replace the value with a pointer to where it lives.
+Done when STATE.md is within 80 lines and 8,000 characters, both header lines are current, and every decision from this session that passes the step 5 gate is in DECISIONS.md. When a Stop hook blocked on a secret, replace the value with a pointer to where it lives, written in prose (`the Udemy token lives in config.local.yaml`), not in `key: value` form.
 
 ## What belongs where
 
 - Store what a fresh session cannot rediscover: goal, decisions with their reasons, dead ends, naming conventions, constraints, open questions. [CCAR 18]
 - Point to specs, plans, commits and files by path or id; the repo already holds their content. Git, code and config are the source of truth for what they say. [CCAR 04] [D5] [CCAR 18] (mattpocock/skills, MIT: handoff)
-- Claim "done" only with evidence; the evidence is what the next session trusts. [Anthropic harness article]
+- Claim "done" only with evidence; the evidence is what the next session trusts. [Anthropic harness article] Run records (verdicts, retries, handoff logs) stay in the session or the final report; STATE.md holds the outcome plus its evidence, and a long run's checkpoint lines in In progress. [practice]
 - Leave state files uncommitted until the user asks; the user decides when to commit.
 - CLAUDE.md wins any conflict with the state files. [CCAR 18]

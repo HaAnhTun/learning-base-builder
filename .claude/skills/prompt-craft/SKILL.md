@@ -4,7 +4,7 @@ description: Manual reference for writing prompts, system prompts and subagent b
 disable-model-invocation: true
 ---
 
-This skill owns the prompt text, the subagent brief template, retry after a failed output, and the test of a prompt. Session memory lives in skill `project-state`.
+This skill owns the prompt text, the subagent brief template, retry after a failed output, and the test of a prompt. Session memory lives in `.claude/skills/project-state/SKILL.md`; open it when a decision or task state must carry to a later session.
 
 Rule provenance: tags [CCAR NN] name the course lesson file number that supports the rule; [practice] marks a sound Claude Code practice the lessons do not cover.
 
@@ -41,15 +41,15 @@ Single template for every delegated task. Fill all four blocks; when `<context>`
 ```
 <context>Only what this task needs: paths, settled decisions, prior output passed in or referenced explicitly.</context>
 <task>One verb-led goal and where it ends.</task>
-<output_format>Exact reply shape: fields, order, length bound. Answer first.</output_format>
+<output_format>Exact reply shape: fields, order, length bound. Answer first. Status and error fields per `.claude/skills/agent-orchestration/SKILL.md` section 3, the only handback contract.</output_format>
 <constraints>Scope: include, exclude, treat as given. Limits to respect. Stop condition: when to return what it has.</constraints>
 ```
 
-- A subagent runs in its own context and does not inherit the parent conversation: put everything it needs into the brief and pass prior output explicitly. Relevant context only; surplus context competes with the instructions. [CCAR 04]
-- Ask for the source beside each claim (file and line, URL, quoted passage) and for "not found" when evidence is missing, so unsupported claims show. [CCAR 15]
+- Put everything the subagent needs into the brief and pass prior output explicitly; what it inherits depends on the spawn mode, so open `.claude/skills/agent-orchestration/SKILL.md` section 3 (Dispatch) before relying on isolation. Relevant context only; surplus context competes with the instructions. [CCAR 04]
+- Ask for the source beside each claim, as a stable source id (format: `.claude/skills/context-discipline/SKILL.md` section 7, Cite and reconcile) or a quoted passage, and, when evidence is missing, for "found nothing" if the source was checked or "couldn't check" if it was not reachable (`.claude/skills/agent-orchestration/references/error-handling.md`, Empty result vs access failure), so unsupported claims show. Open section 7 when fixing the citation format or when sources disagree. [CCAR 15, 17, 19]
 - Give parallel subagents the same tag names and reply shape so results merge. [CCAR 04, 13]
 
-Done when someone reading only the brief could do the task and knows what to hand back. [CCAR 04] To validate a reply, open `.claude/skills/agent-orchestration/SKILL.md` section 4 (checking a handback against the brief); when the subagent errored or returned nothing usable, open its section 5 (Handle failure).
+Done when someone reading only the brief could do the task, knows what to hand back, and finds the status and error fields and the source-id format named in it. [CCAR 04] To validate a reply, open `.claude/skills/agent-orchestration/SKILL.md` section 4 (checking a handback against the brief); when the subagent errored or returned nothing usable, open its section 5 (Handle failure).
 
 ## Fix a failing prompt
 
@@ -74,7 +74,7 @@ Wording sets how often Claude complies; code decides what can happen. [CCAR 05]
 - Put the constraint in code (hook, permission rule, schema, validator, output filter) when a violation is costly or irreversible: money, personal data, destructive actions, safety. Keep the prompt line as the statement of intent. [CCAR 05]
 - Leave tone, formatting preferences and ordinary defaults to the prompt; a miss there is cheap to fix. [CCAR 05]
 - Use a before-the-action hook as the gate: it blocks by exiting 2 (the message goes back to Claude as the reason); exit-code and event details are in the layer-choice reference below. A PermissionRequest hook denies through a decision object instead. [CCAR 05]
-- Match the response to the risk: block non-negotiable limits, warn on advisory ones, escalate the ambiguous cases to a human; calibrate a block that fires on legitimate work. [CCAR 05]
+- Match the response to the risk by the block, warn or escalate rule in Validation gates of `.claude/skills/agent-orchestration/references/error-handling.md`; calibrate a block that fires on legitimate work. [CCAR 05]
 
 Done when each hard constraint has a code check that holds even if the model ignores the prompt. [CCAR 05]
 

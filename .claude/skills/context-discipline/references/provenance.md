@@ -12,8 +12,7 @@ Place the pointer next to the claim. A closing source list says which sources ex
 
 ## Labeling inputs [CCAR 13]
 
-- One block per document with its own source id (and index when instructions refer to documents by position).
-- When only some documents should inform a part of the answer, name them ("document 2", "source A") rather than "the documents" or "the context"; vague references are a main cause of output bleed (a claim credited to the wrong source).
+- Markup, source id, an index per document, and naming a document ("document 2") when only some should inform the answer, since vague references cause output bleed: step 3 of Write a prompt in `.claude/skills/prompt-craft/SKILL.md`; open it when assembling several documents.
 
 ## Verify
 
@@ -33,4 +32,4 @@ Place the pointer next to the claim. A closing source list says which sources ex
 
 Where to show it, by stakes: inline beside the claim for high stakes, a footnote or collapsible note for medium, a closing conflict summary for a full-document review.
 
-Repo facts: when a state note or doc disagrees with code, git or config, report the disagreement and apply the precedence in `.claude/skills/project-state/SKILL.md` (What belongs where; CLAUDE.md, then code, git and config, then state notes) instead of picking silently.
+Repo facts: when a state note or doc disagrees with code, git or config, report the disagreement and apply the precedence `.claude/skills/project-state/SKILL.md` states (What belongs where: git, code and config are the source of truth for what they say; CLAUDE.md wins any conflict with the state files) instead of picking silently.

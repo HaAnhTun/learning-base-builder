@@ -88,6 +88,10 @@ def install(project_dir, skill_dir=SKILL_DIR):
     if not decisions.exists():
         decisions.write_text((assets / "DECISIONS.template.md").read_text(encoding="utf-8"), encoding="utf-8")
     _write_claude_md(project_dir / "CLAUDE.md", (assets / "CLAUDE-block.md").read_text(encoding="utf-8"))
+    script = project_dir / HOOK_SCRIPT.replace("${CLAUDE_PROJECT_DIR}/", "")
+    if not script.is_file():  # the registered hooks would fail to start; installing still succeeded
+        print(f"WARNING: the hooks call {script.relative_to(project_dir).as_posix()}, which does not exist under "
+              f"{project_dir}. Copy the project-state skill folder there, or the hooks do nothing.")
 
 
 if __name__ == "__main__":

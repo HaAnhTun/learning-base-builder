@@ -29,7 +29,7 @@ Re-prompt contents:
 - an instruction to correct only the failing fields (full regeneration can break fields that were right). [CCAR 15]
 
 Budget and exit:
-- Cap at 2 to 3 attempts; a case that fails three times is a prompt design problem. Log what failed and why on each attempt. [CCAR 15]
+- Cap attempts at the Retry cap under Caps in `.claude/skills/agent-orchestration/references/error-handling.md`; open it when setting the cap for a loop, since it states the count and how the first call is counted. A case that still fails at the cap is a prompt design problem. Log what failed and why on each attempt. [CCAR 15]
 - When the cap runs out, escalate explicitly (structured error, human review queue, safe default) so the failure is visible. [CCAR 15]
 - Structurally valid but semantically wrong output on repeated attempts is design feedback: change the prompt. A reasoning error repeats on identical input, so change the context, scope or instruction before re-sending. [CCAR 05, 15]
 - If attempts keep failing the same check, vary the framing slightly; in long chains anchor each retry to the source and the original goal to avoid semantic drift. [CCAR 15]
@@ -48,5 +48,6 @@ A second call that only evaluates the first output against a checklist. [CCAR 15
 - Use an independent reviewer (often a stronger model) when stakes are high or the domain is regulated; a self-review is cheap and generous to its own output. [CCAR 15]
 - Worth it for high-stakes or long-form output; skip it for drafts, brainstorming, high-volume low-cost output, or where a human already reviews. [CCAR 15]
 - Fix the primary prompt first; a reviewer controls the variance that remains. [CCAR 15]
+- The reviewer pass is an evaluator loop: bound its review-and-revise cycles by the Evaluator loop cap under Caps in `.claude/skills/agent-orchestration/references/error-handling.md`, and at the cap report the last checklist result. [practice]
 
-Done when the checklist items each have a pass/fail condition and the revision call re-runs them. [CCAR 15]
+Done when the checklist items each have a pass/fail condition and the revision call re-runs them within the evaluator loop cap. [CCAR 15]

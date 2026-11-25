@@ -1,6 +1,6 @@
 # Multi-turn work
 
-Cross-session carry-forward (decisions, constraints, task state) lives in skill `project-state`. For drift, noise or a reset of the window, open `.claude/skills/context-discipline/SKILL.md` section 6 (Fight drift). This file covers the prompt side of dialogue inside one session.
+Cross-session carry-forward (decisions, constraints, task state) lives in `.claude/skills/project-state/SKILL.md`; open it when a decision, constraint or task state must carry to a later session. For drift, noise or a reset of the window, open `.claude/skills/context-discipline/SKILL.md` section 6 (Fight drift). This file covers the prompt side of dialogue inside one session.
 
 ## When dialogue beats one prompt
 
@@ -20,7 +20,7 @@ Done when one specific question was asked and nothing inferable was asked. [CCAR
 - Map what each step needs from the previous one; that map is the turn structure. One goal per turn, short instructions limited to the current step. [CCAR 14]
 - Pass the prior output forward explicitly (quote it or refer to it); the model does not carry why it wrote it. [CCAR 14]
 - Refinement: draft from the specification; targeted feedback on a named aspect ("the opening paragraph is too abstract, lead with the main finding", not "make it better"); apply and confirm; then one category of issue per turn. Small changes are easy to verify. [CCAR 14]
-- Open a turn with the current step and progress so far ("we are now revising the introduction"). [CCAR 14]
-- Correct a wrong turn by naming what was wrong, one issue at a time, reaffirming the correct context first when an earlier framing may have misled the model, and verifying the repair before the next step. [CCAR 14]
+- Opening a turn with the current step and progress: the rule is owned by `.claude/skills/context-discipline/SKILL.md` section 6 (Fight drift); open it when a turn starts mid-workflow. [CCAR 14]
+- Correcting a wrong turn one issue at a time: owned by the same section; open it when a correction is due. [CCAR 14]
 
 Done when the next turn carries the goal, the active constraints and the prior output it needs. [CCAR 14]

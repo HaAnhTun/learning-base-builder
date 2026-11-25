@@ -49,7 +49,7 @@ Retried writes carry an idempotency key, so a repeat returns the earlier result.
 ## Empty result vs access failure
 
 An empty tool result is ambiguous: either the source was checked and nothing matched, or the tool never reached it. The model reads both as "nothing exists". [CCAR 17]
-- Put a mandatory status enum on every tool response: success, empty, partial, access_failure. Name each branch in the prompt, since an unnamed branch gets the model's own assumption. [CCAR 17]
+- Put a mandatory status enum on every tool response: success, empty, partial, access_failure. Name each branch in the prompt, since an unnamed branch gets the model's own assumption. [CCAR 17] A subagent handback adds `needs_decision` (defined in SKILL.md section 6). [practice]
 - Map in the wrapper: HTTP success with empty body is `empty`; 4xx, 5xx or a timeout is `access_failure`; a truncated body is `partial`. [CCAR 17]
 - Retry only `access_failure`. [CCAR 17]
 - Words follow status: "found nothing" for confirmed empty; "couldn't check" for access failure; "may be incomplete" for partial. [CCAR 17]

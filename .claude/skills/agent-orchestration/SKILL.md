@@ -34,7 +34,7 @@ Done when: one line names the mode and the question that decided it. [practice]
 7. Stop splitting where coordination costs more than the retry point buys; merge two adjacent levels that would run the same prompt. [CCAR 03]
 8. Check each subtask for single responsibility, defined inputs, bounded scope (a retry does not rerun the workflow) and clean structured output. [CCAR 03]
 
-Done when: the graph is drawn, every subtask meets the four criteria, merge strategy and failed-branch policy are written down. [CCAR 03]
+Done when: the graph is drawn, every subtask meets the four criteria, merge strategy and failed-branch policy are written down in the session (one line each in STATE.md In progress if the run will outlive it). [CCAR 03]
 
 Topology (hub-and-spoke, pipeline, peer-to-peer), merge options, headless runs: [references/topology-and-fanout.md](references/topology-and-fanout.md). Open it when choosing wiring, merging branch results, or running unattended.
 
@@ -42,8 +42,8 @@ Topology (hub-and-spoke, pipeline, peer-to-peer), merge options, headless runs: 
 
 1. Fill each brief with the Subagent brief template in `.claude/skills/prompt-craft/SKILL.md` (open its Subagent brief section before the first dispatch). Add two orchestration items:
    - the list of what the subagent does not receive; withhold by default the parent conversation history, other subagents' outputs, irrelevant system prompts and credentials the task does not need. [CCAR 03, 04]
-   - an output schema with a status field and an error shape. [CCAR 11]
-2. A non-fork subagent starts with a fresh context and gets only its brief: pass what it needs. [CCAR 11] A fork inherits the parent conversation, and in interactive sessions fork mode is on by default (`CLAUDE_CODE_FORK_SUBAGENT=0` turns it off): check which mode a spawn uses before relying on the withholding list in item 1. [practice] Tools and permissions do come down from the parent, so narrow them: read-only for investigators, one directory for service-scoped work. [CCAR 11]
+   - an output schema with a status field, an error shape and a schema version field (status values: Empty result vs access failure; error shape: Error envelope; both in [references/error-handling.md](references/error-handling.md); version field: Handoffs in [references/topology-and-fanout.md](references/topology-and-fanout.md)). This is the only handback contract: a skill that shapes the returned content, such as a discovery summary, fills the result, and status and error come with it. [CCAR 11]
+2. A non-fork subagent starts with a fresh context and gets only its brief: pass what it needs. [CCAR 11] A fork inherits the parent conversation, and in interactive sessions fork mode is on by default: check which mode a spawn uses before relying on the withholding list in item 1. By default Claude Code starts a spawned subagent other than `web-fetch` in the background, so its result arrives as a completion notice: merge on arrival and act on nothing earlier. Waiting is possible only in `claude -p` or the Agent SDK, or after the user sets `CLAUDE_CODE_FORK_SUBAGENT=0` in `settings.json` `env` and restarts (or sets `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1`); the agent cannot switch it mid-session. [practice] Tools and permissions do come down from the parent, so narrow them: read-only for investigators, one directory for service-scoped work. [CCAR 11]
 3. Test each subagent on its own. A subagent that cannot run alone has too broad a scope or a hidden dependency on orchestrator state. [CCAR 04]
 4. Fan out independent branches at once, or in batches sized to the rate limit; run dependent steps in sequence. [CCAR 03]
 
@@ -51,11 +51,11 @@ Done when: every handback has a status and a typed error path, and every subagen
 
 ## 4. What the orchestrator owns
 
-- The orchestrator owns the master plan, execution state, error handling and aggregation rules. Subagents report; the orchestrator decides retry, substitute or escalate. Update state per `.claude/skills/project-state/SKILL.md` (open it when STATE.md must change). [CCAR 04]
-- Validate every handback before using it: schema, range and non-empty checks from the Validation gates in [references/error-handling.md](references/error-handling.md). An empty or confident-looking result is checked, not trusted. [CCAR 04, 05]
+- The orchestrator owns the master plan, execution state, error handling and aggregation rules. Subagents report; the orchestrator decides retry, substitute or escalate. Update state per `.claude/skills/project-state/SKILL.md`, What belongs where (open it when STATE.md must change; it also says which run records stay in the session). [CCAR 04]
+- Validate every handback before using it, at the tier its stakes call for. An empty or confident-looking result is checked, not trusted. [CCAR 04, 05] Tier 1, spot-check (the cheapest tier, and the floor for every handback): the schema, range and non-empty checks from the Validation gates in [references/error-handling.md](references/error-handling.md), plus one returned claim traced to its source. Tier 2, claim check, when later steps build on the result: trace every claim they depend on to its source, or rerun the command it reports. Tier 3, independent review, for writes, irreversible actions and decisions: your own test, build or diff run, or a second agent (section 9). [practice]
 - After a side effect, read the state back; a return value alone does not prove the change. [CCAR 05]
 
-Done when: every returned result has a recorded validation verdict and STATE.md names the next owner. [practice]
+Done when: every returned result has a validation verdict in the session or the final report, and STATE.md Next 1 names the next step and who takes it. [practice]
 
 ## 5. Handle failure
 
@@ -68,9 +68,9 @@ Error classes, caps, propagation test, error envelope, empty-vs-failure, fallbac
 
 ## 6. Human in the loop
 
-Escalate when a hard trigger fires: a deny-list or out-of-policy action, or the retry cap (Caps in the error-handling reference). [CCAR 17]
+Escalate when a hard trigger fires: a deny-list or out-of-policy action, or the retry cap (Caps in the error-handling reference). [CCAR 17] A subagent cannot ask the user (AskUserQuestion is not available to subagents), so when it needs a user decision it cannot make itself (a policy gate or an ambiguity) it returns status `needs_decision` and the orchestrator turns that into a question. A failure or a retry-cap hit is not a decision request: it returns `access_failure` or the Error envelope, and the orchestrator decides to escalate. [practice]
 
-Place an approval gate before an irreversible action, a high-cost action, at phase boundaries and on anomalies, or when the scope is unclear: a review after the action prevents nothing. For low-stakes reversible work, proceed on an assumption and write it down. Weak or partial results: Fallback chains in [references/error-handling.md](references/error-handling.md). [CCAR 03, 05]
+Place an approval gate before an irreversible action, a high-cost action, at phase boundaries and on anomalies, or when the scope is unclear: a review after the action prevents nothing. For low-stakes reversible work, proceed on an assumption and write it down. Weak or partial results: Fallback chains in [references/error-handling.md](references/error-handling.md). [CCAR 03, 05] This never overrides CLAUDE.md or the user: where either requires asking, ask, and a missing fact that would change the approach is asked first (AskUserQuestion). [practice]
 
 - Reserve escalation for consequences that are high and hard to reverse; reviewers who see only those keep reading each request. [CCAR 17]
 - Back a prompt-level deny or allow list with code (PreToolUse hook, permission check) for irreversible or financial actions; the prompt list suffices for low-stakes paths. Prompt wording is probabilistic. [CCAR 05, 12]
@@ -84,12 +84,12 @@ Payload fields, sync vs async review, timeouts, loop closure, checkpoint design:
 
 Save a checkpoint at each phase end and before any irreversible action. [CCAR 04] Open the Checkpoint design section of [references/escalation-and-checkpoints.md](references/escalation-and-checkpoints.md) before saving or resuming: it holds the resume check and the mismatch rule.
 
-Done when: a fresh session could continue from the checkpoint without repeating a completed step. Here the checkpoint is STATE.md (written per `.claude/skills/project-state/SKILL.md`). [CCAR 04]
+Done when: a fresh session could continue from the checkpoint without repeating a completed step. Here the checkpoint is STATE.md (written per `.claude/skills/project-state/SKILL.md`; open it when writing the checkpoint). [CCAR 04]
 
 ## 8. Plan mode and replanning
 
 - Plan first when work is hard to reverse, spans modules, or is ambiguous; a one-file mechanical fix goes straight to editing. [CCAR 11]
-- Enter plan mode with Shift+Tab, `/plan <request>` or `--permission-mode plan`; no file is written until the plan is approved. Ask for 5-8 numbered steps, each naming real files, with assumptions and risks listed. For complex work, have a read-only investigator subagent explore first and a hook validate steps. [CCAR 11]
+- Enter plan mode with Shift+Tab, `/plan <request>` or `--permission-mode plan`; edits stay blocked until the plan is approved. Ask for 5-8 numbered steps, each naming real files, with assumptions and risks listed. For complex work, have a read-only investigator subagent explore first and a hook validate steps. [CCAR 11] In an interactive terminal session with bypass permissions available, an edit or shell command during planning can run without prompting, so plan mode alone is not a write guard: use a deny rule or a PreToolUse hook for a hard stop. The plan lives in the session; STATE.md Next takes at most 7 steps. [practice]
 - Before executing, tell the agent to stop and surface any divergence from the plan. This reduces silent improvisation without guaranteeing it: read the diff against the approved plan, and use a hook for a hard stop. [CCAR 11]
 - Four events call for a replan decision: a tool call failed, the output was unexpected, state changed, or a constraint was violated. Replan when a core assumption broke; patch and continue when one step is affected. [CCAR 03, 11]
 - Keep the original goal as a fixed artifact and log each plan revision against it; check each revised plan against that goal within the replan cap (Caps in the error-handling reference). [CCAR 03]
@@ -98,7 +98,7 @@ Done when: an approved plan names files, assumptions and the divergence rule. [C
 
 ## 9. Evaluator loop
 
-Use a generator and an evaluator for writing or analysis, where quality is hard to specify and easy to recognize. Write the rubric first; the evaluator scores against it and returns specific feedback. Stop at the quality bar or at the loop cap (Caps in the error-handling reference). [CCAR 03, 04]
+Use a generator and an evaluator for writing or analysis, where quality is hard to specify and easy to recognize. Write the rubric first; the evaluator scores against it and returns specific feedback. Stop at the quality bar or at the loop cap (Caps in the error-handling reference). [CCAR 03, 04] Spawn evaluators and reviewers as section 3 item 2 describes: it covers how results arrive and when waiting is possible. [practice]
 
 Done when: the rubric exists before the first loop, and the run ends at the bar or the cap with the last score reported. [CCAR 03]
 

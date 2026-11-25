@@ -2,6 +2,7 @@
 import importlib.util
 import json
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -88,12 +89,21 @@ def test_claude_md_block_is_replaced_in_place_on_reinstall(project):
     (project / "CLAUDE.md").write_text("# Mine\n", encoding="utf-8")
     inst.install(project, skill_dir=SKILL)
     path = project / "CLAUDE.md"
-    path.write_text(path.read_text(encoding="utf-8").replace("Rewrite the blocks", "OLD WORDING")
+    phrase = "Rewrite its blocks"  # wording the shipped block really contains
+    block = (SKILL / "assets" / "CLAUDE-block.md").read_text(encoding="utf-8")
+    assert phrase in block and phrase in path.read_text(encoding="utf-8")
+    path.write_text(path.read_text(encoding="utf-8").replace(phrase, "OLD WORDING")
                     + "\n## After\nkeep\n", encoding="utf-8")
+    assert "OLD WORDING" in path.read_text(encoding="utf-8")  # the edit took effect before the re-install
     inst.install(project, skill_dir=SKILL)
     text = path.read_text(encoding="utf-8")
-    assert "OLD WORDING" not in text and text.count("project-state:begin") == 1
+    assert "OLD WORDING" not in text and phrase in text and text.count("project-state:begin") == 1
     assert text.rstrip().endswith("keep")
+
+
+def test_claude_md_block_names_both_size_caps_the_hook_enforces():
+    block = (SKILL / "assets" / "CLAUDE-block.md").read_text(encoding="utf-8")
+    assert "80 lines and 8,000 characters" in block
 
 
 def test_malformed_settings_json_aborts_without_writing(project):
@@ -102,3 +112,29 @@ def test_malformed_settings_json_aborts_without_writing(project):
     with pytest.raises(ValueError):
         inst.install(project, skill_dir=SKILL)
     assert (project / ".claude/settings.json").read_text(encoding="utf-8") == "{ not json"
+
+
+# --- the registered hook script must exist -------------------------------------------------
+
+HOOK_REL = Path(".claude/skills/project-state/scripts/state_hook.py")
+
+
+def test_warns_when_the_registered_hook_script_is_missing_under_the_project(project, capsys):
+    inst.install(project, skill_dir=SKILL)  # still completes: the warning does not change the outcome
+    out = capsys.readouterr().out
+    assert "WARNING" in out and HOOK_REL.as_posix() in out
+    assert (project / ".claude/settings.json").exists() and (project / ".claude/state/STATE.md").exists()
+
+
+def test_no_warning_when_the_hook_script_exists_under_the_project(project, capsys):
+    (project / HOOK_REL).parent.mkdir(parents=True)
+    (project / HOOK_REL).write_text("# hook", encoding="utf-8")
+    inst.install(project, skill_dir=SKILL)
+    assert "WARNING" not in capsys.readouterr().out
+
+
+def test_command_line_install_warns_but_exits_zero(project):
+    proc = subprocess.run([sys.executable, str(SKILL / "scripts" / "install.py"), str(project)],
+                          capture_output=True, text=True, encoding="utf-8")
+    assert proc.returncode == 0
+    assert "project-state installed" in proc.stdout and "WARNING" in proc.stdout

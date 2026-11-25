@@ -3,8 +3,8 @@
 
 Subcommands, each reads the hook payload as JSON on stdin (except check):
   session-start  inject .claude/state/STATE.md into the model context
-  stop           block the stop once when STATE.md is outdated, over its line cap, off the template
-                 structure, or holds a secret
+  stop           block the stop once when STATE.md is outdated (files or commits changed since it was written),
+                 over its line or character cap, off the template structure, or holds a secret
   pre-compact    print instructions that make the compaction summary keep the state
   check          run by hand: print the line cap, structure, freshness and secret findings; always exits 0
 
@@ -22,7 +22,8 @@ from pathlib import Path
 
 STATE_REL = Path(".claude") / "state"
 STATE_FILE = "STATE.md"
-# Paths that never count as project work: the state files and the scratch worktrees agents create.
+# Paths that never count as project work: the state files and the scratch worktrees agents create (relative to the
+# project directory; a project below the git top level gets its own prefix put in front).
 IGNORED_PREFIXES = (STATE_REL.as_posix() + "/", ".claude/worktrees/")
 STATE_LINE_CAP = 80
 REQUIRED_SECTIONS = ("Goal & scope", "Current state", "In progress", "Next", "Done", "Open questions",
@@ -33,6 +34,12 @@ HEAD_PATTERN = re.compile(r"[0-9a-fA-F]{4,40}|unknown")  # install.py writes "un
 STALE_DAYS = 14
 DRIFT_COMMITS = 30
 MAX_INJECT_CHARS = 8000  # additionalContext is capped at 10,000 chars; leave room for the header and warnings
+CUT_ORDER = ("Done", "Current state", "Goal & scope")  # section bodies given up first when STATE.md is over the cap
+KEEP_WHOLE = "Last session"  # never shortened: the first thing the next session reads
+TAIL_MARK = "(end of this section cut to fit the size limit)\n\n"
+NOTE_SUBJECTS = 5
+NOTE_SUBJECT_CHARS = 72
+GIT_TIMEOUT_SECONDS = 4  # three git calls then fit the 15-second hook timeout
 
 SECRET_PATTERNS = [
     ("AWS access key", re.compile(r"AKIA[0-9A-Z]{16}")),
@@ -41,9 +48,17 @@ SECRET_PATTERNS = [
     ("API key (sk-)", re.compile(r"\bsk-[A-Za-z0-9_-]{20,}")),
     ("Slack token", re.compile(r"xox[baprs]-[A-Za-z0-9-]{10,}")),
     ("JWT", re.compile(r"eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}")),
-    ("credential assignment", re.compile(
-        r"(?i)(token|secret|passw(?:or)?d|api[_-]?key)\s*[:=]\s*['\"]?[A-Za-z0-9/+_.\-]{16,}")),
+    ("Bearer token", re.compile(r"(?i)\bbearer\s+[A-Za-z0-9._~+/=-]{20,}")),
+    ("URL credentials", re.compile(r"\b[A-Za-z][A-Za-z0-9+.-]*://[^\s/:@]+:(?![<${%\[])[^\s/@]+@")),
 ]
+# `token: abc...`, `"api_key": "abc..."`, `cookie: sessionid=abc...`; the value group feeds the pointer check in
+# find_secrets.
+CREDENTIAL_ASSIGNMENT = re.compile(
+    r"(?i)(?:token|secret|passw(?:or)?d|api[_-]?key|sessionid|cookie)['\"]?\s*[:=]\s*['\"]?"
+    r"(?P<value>[A-Za-z0-9/+_.\-]{16,})")
+FILE_EXTENSION = re.compile(r"\.[A-Za-z]{1,8}$")
+PATH_PREFIX = re.compile(r"(?:\.{1,2}/|~/|/|\.[A-Za-z_-]+/)")  # ./  ../  ~/  /  .hidden-dir/
+POINTER_WORDS = re.compile(r"[A-Za-z]{1,15}(?:[-_/][A-Za-z]{1,15})+")  # short words joined by - _ /
 
 ANNOUNCE_RULE = (
     "On your first reply, say in 2-3 lines in the user's language what is in progress and what comes next, then do what "
@@ -55,12 +70,13 @@ NO_ANNOUNCE_RULE = (
 
 
 def _git(project_dir, *args):
-    """Run git in project_dir; return stdout text, or None on any failure."""
+    """Run git in project_dir; return stdout text, or None on any failure. Output is decoded as UTF-8 with
+    replacement, so a non-UTF-8 locale never turns a commit subject or path into an exception."""
     try:
-        proc = subprocess.run(["git", *args], cwd=project_dir, capture_output=True, text=True, timeout=10)
+        proc = subprocess.run(["git", *args], cwd=project_dir, capture_output=True, timeout=GIT_TIMEOUT_SECONDS)
     except (OSError, subprocess.SubprocessError):
         return None
-    return proc.stdout if proc.returncode == 0 else None
+    return proc.stdout.decode("utf-8", errors="replace") if proc.returncode == 0 else None
 
 
 def _read_text(path):
@@ -112,6 +128,9 @@ def structure_problems(text):
     steps = sum(1 for line in sections.get("Next", []) if re.match(r"\d+\.(\s|$)", line))
     if steps > NEXT_CAP:
         problems.append(f"Next has {steps} items (max {NEXT_CAP}); cut or merge the lowest priority")
+    if len(text) > MAX_INJECT_CHARS:
+        problems.append(f"{len(text)} characters (max {MAX_INJECT_CHARS}; session start cuts the rest); "
+                        "shorten the longest blocks or archive the oldest Done items")
     return problems
 
 
@@ -126,14 +145,94 @@ def staleness_warnings(meta, project_dir, today, drift_threshold=DRIFT_COMMITS):
     sha = meta.get("head")
     if sha and not HEAD_PATTERN.fullmatch(sha):  # never echo or pass to git an unvalidated value: it may be a secret
         warnings.append("STALE: recorded head is not a valid sha.")
-    elif sha and _git(project_dir, "rev-parse", "--git-dir") is not None:
-        if _git(project_dir, "cat-file", "-e", f"{sha}^{{commit}}") is None:
+    elif sha:
+        counts = _head_counts(project_dir, sha)
+        if counts is not None:
+            if counts[1] > drift_threshold:
+                warnings.append(f"STALE: {counts[1]} commits since the state was written (limit {drift_threshold}).")
+        elif (_git(project_dir, "rev-parse", "--git-dir") is not None
+              and _git(project_dir, "cat-file", "-e", f"{sha}^{{commit}}") is None):
             warnings.append(f"STALE: recorded head {sha} is not in this repo's history.")
-        else:
-            count = _git(project_dir, "rev-list", "--count", f"{sha}..HEAD")
-            if count and count.strip().isdigit() and int(count) > drift_threshold:
-                warnings.append(f"STALE: {int(count)} commits since the state was written (limit {drift_threshold}).")
     return warnings
+
+
+def _head_counts(project_dir, sha):
+    """(commits only in `sha`, commits only in HEAD) from one `rev-list`; None when `sha` is malformed or git cannot
+    count."""
+    if not HEAD_PATTERN.fullmatch(sha or ""):  # never pass an unvalidated value to git
+        return None
+    out = _git(project_dir, "rev-list", "--left-right", "--count", f"{sha}...HEAD")
+    parts = (out or "").split()
+    return (int(parts[0]), int(parts[1])) if len(parts) == 2 and all(p.isdigit() for p in parts) else None
+
+
+def commits_ahead(project_dir, sha):
+    """N when `sha` is an ancestor of HEAD and HEAD is N commits ahead of it (0 when level); None when git cannot say
+    or `sha` is not an ancestor."""
+    counts = _head_counts(project_dir, sha)
+    return counts[1] if counts is not None and counts[0] == 0 else None
+
+
+def commits_note(project_dir, sha):
+    """One informational line (not a STALE verdict) naming the newest commits made since `sha`; None when there are
+    none."""
+    ahead = commits_ahead(project_dir, sha)
+    if not ahead:
+        return None
+    out = _git(project_dir, "log", f"-{NOTE_SUBJECTS}", "--format=%s", f"{sha}..HEAD") or ""
+    subjects = [" ".join(re.sub(r"[\x00-\x1f\x7f]", " ", line).split())[:NOTE_SUBJECT_CHARS]
+                for line in out.splitlines() if line.strip()]
+    detail = f": {' | '.join(subjects)}" if subjects else ""
+    return f"NOTE: {ahead} commit(s) since the state was written{detail}; verify the state against them"
+
+
+def _shorten_longest(chunks, limit):
+    """Cut the end off the longest sections, whole lines at a time and only as far as needed, until `chunks` fit
+    `limit`. Last session and the text above the first heading stay whole. Returns the names of the sections cut; []
+    when emptying every other section would still not fit, so the bulk is elsewhere and they stay intact."""
+    names = {i: chunk.split("\n", 1)[0].strip()[3:] for i, chunk in enumerate(chunks) if chunk.startswith("## ")}
+    candidates = sorted((i for i, name in names.items() if name != KEEP_WHOLE), key=lambda i: -len(chunks[i]))
+    if sum(map(len, chunks)) - sum(len(chunks[i]) for i in candidates) > limit:
+        return []
+    shortened = []
+    for i in candidates:
+        excess = sum(map(len, chunks)) - limit
+        if excess <= 0:
+            break
+        heading, _, body = chunks[i].partition("\n")
+        kept = body[:max(0, len(body) - excess - len(TAIL_MARK))]
+        shorter = f"{heading}\n{kept[:kept.rfind(chr(10)) + 1]}{TAIL_MARK}"
+        if len(shorter) < len(chunks[i]):
+            chunks[i] = shorter
+            shortened.append(names[i])
+    return shortened
+
+
+def fit_state(text, limit=MAX_INJECT_CHARS):
+    """`text` within `limit` characters, plus a closing note naming what was cut. The bodies of the CUT_ORDER sections
+    go first, in that order and only as far as needed; then the end of the longest other section, never Last session;
+    the tail of the whole text is cut only when that is still not enough."""
+    if len(text) <= limit:
+        return text
+    chunks, cut = re.split(r"(?m)^(?=## )", text), []
+    for name in CUT_ORDER:
+        if sum(map(len, chunks)) <= limit:
+            break
+        for i, chunk in enumerate(chunks):
+            heading = chunk.split("\n", 1)[0]
+            shorter = heading + "\n(body cut to fit the size limit)\n\n"
+            if heading.strip() == f"## {name}" and len(shorter) < len(chunk):
+                chunks[i] = shorter
+                cut.append(name)
+    shortened = _shorten_longest(chunks, limit) if sum(map(len, chunks)) > limit else []
+    result = "".join(chunks)
+    pieces = [f"cut {', '.join(cut)}"] if cut else []
+    if shortened:
+        pieces.append(f"shortened the end of {', '.join(shortened)}")
+    if len(result) > limit:
+        result = result[:limit]
+        pieces.append(f"cut everything after character {limit}")
+    return f"{result}\n[truncated: STATE.md is over {limit} characters; {'; '.join(pieces)}; prune it]"
 
 
 def build_session_start(payload, project_dir, today, drift_threshold=DRIFT_COMMITS):
@@ -143,12 +242,14 @@ def build_session_start(payload, project_dir, today, drift_threshold=DRIFT_COMMI
                 "to create the project state files.")
     else:
         parts = []
-        warnings = staleness_warnings(parse_meta(text), project_dir, today, drift_threshold)
+        meta = parse_meta(text)
+        warnings = staleness_warnings(meta, project_dir, today, drift_threshold)
         if warnings:
             parts.append("\n".join(warnings) + " Verify against git log and the working tree before relying on it.")
-        if len(text) > MAX_INJECT_CHARS:
-            text = text[:MAX_INJECT_CHARS] + "\n[truncated: STATE.md is over the size limit; prune it]"
-        parts.append(text)
+        note = commits_note(project_dir, meta.get("head"))
+        if note:
+            parts.append(note)
+        parts.append(fit_state(text))
         parts.append("Cold details (decisions, rejected options): .claude/state/DECISIONS.md, read it when needed.")
         parts.append(NO_ANNOUNCE_RULE if payload.get("source") == "compact" else ANNOUNCE_RULE)
         body = "\n\n".join(parts)
@@ -156,6 +257,17 @@ def build_session_start(payload, project_dir, today, drift_threshold=DRIFT_COMMI
         "hookEventName": "SessionStart",
         "additionalContext": "PROJECT STATE (auto-loaded by the project-state hook)\n\n" + body,
     }}
+
+
+def _is_pointer(value):
+    """True when a credential-assignment value names where a credential lives instead of holding one: it starts like a
+    path (./ ../ ~/ /), ends with a file extension, or is short words joined by - _ / (no digits, no long run of
+    letters). A value mixing upper case, lower case and digits is never a pointer, and an inner `/` alone is not
+    enough, so base64 and passphrase secrets are still found."""
+    value = value.rstrip(".")
+    if all(re.search(pattern, value) for pattern in ("[A-Z]", "[a-z]", r"\d")):
+        return False
+    return bool(PATH_PREFIX.match(value) or FILE_EXTENSION.search(value) or POINTER_WORDS.fullmatch(value))
 
 
 def find_secrets(text):
@@ -166,26 +278,53 @@ def find_secrets(text):
             if pattern.search(line):
                 hits.append((number, name))
                 break
+        else:
+            if any(not _is_pointer(m.group("value")) for m in CREDENTIAL_ASSIGNMENT.finditer(line)):
+                hits.append((number, "credential assignment"))
     return hits
 
 
 def _secret_hits(project_dir):
-    """[(file name, line number, pattern name)] across the state files; never the matched value."""
+    """[(path below .claude/state, line number, pattern name)] across every Markdown file under .claude/state/,
+    archive included; never the matched value."""
+    state_dir = Path(project_dir) / STATE_REL
+    try:
+        files = sorted(state_dir.rglob("*.md"), key=lambda p: (p.relative_to(state_dir).as_posix() != STATE_FILE,
+                                                               p.relative_to(state_dir).as_posix()))
+    except OSError:
+        return []
     hits = []
-    for name in (STATE_FILE, "DECISIONS.md"):
-        text = _read_text(Path(project_dir) / STATE_REL / name)
+    for path in files:
+        text = _read_text(path)
         if text is None:
             continue
-        hits +=[(name, n, kind) for n, kind in find_secrets(text)]
+        name = path.relative_to(state_dir).as_posix()
+        hits += [(name, n, kind) for n, kind in find_secrets(text)]
     return hits
 
 
-def _worktree_changes(project_dir):
-    """Paths git reports as changed or untracked, excluding IGNORED_PREFIXES."""
-    out = _git(project_dir, "status", "--porcelain", "-z", "-uall")
+def _repo_location(project_dir):
+    """(git top level, project_dir's path below it as "a/b/" or "") from one call; None outside a git work tree."""
+    out = _git(project_dir, "rev-parse", "--show-toplevel", "--show-prefix")
+    lines = out.splitlines() if out else []
+    if not lines or not lines[0]:
+        return None
+    return Path(lines[0]), (lines[1] if len(lines) > 1 else "")
+
+
+def _project_paths(names, prefix):
+    """The paths git printed (relative to the top level) that are project work: not under IGNORED_PREFIXES."""
+    ignored = tuple(prefix + p for p in IGNORED_PREFIXES)
+    return [name for name in names if name and not name.replace("\\", "/").startswith(ignored)]
+
+
+def _worktree_changes(project_dir, where):
+    """Absolute paths git reports as changed or untracked under project_dir, excluding IGNORED_PREFIXES."""
+    top, prefix = where
+    out = _git(project_dir, "status", "--porcelain", "-z", "-uall", "--", ".")
     if not out:
         return []
-    entries, paths, skip = out.split("\0"), [], False
+    entries, names, skip = out.split("\0"), [], False
     for entry in entries:
         if skip:
             skip = False
@@ -195,20 +334,33 @@ def _worktree_changes(project_dir):
         status, path = entry[:2], entry[3:]
         if "R" in status or "C" in status:
             skip = True
-        if path.replace("\\", "/").startswith(IGNORED_PREFIXES):
-            continue
-        paths.append(path)
-    return paths
+        names.append(path)
+    return [top / name for name in _project_paths(names, prefix)]
 
 
-def _work_newer_than(project_dir, state_mtime):
-    for rel in _worktree_changes(project_dir):
+def _mtime(path):
+    """Modification time of `path`; of its nearest existing parent when it is gone, since deleting a file changes the
+    parent directory's time. 0.0 when nothing up the chain can be read."""
+    for candidate in (path, *path.parents):
         try:
-            if (Path(project_dir) / rel).stat().st_mtime > state_mtime:
-                return True
+            return candidate.stat().st_mtime
         except OSError:
             continue
-    return False
+    return 0.0
+
+
+def _work_newer_than(project_dir, where, state_mtime):
+    return any(_mtime(path) > state_mtime for path in _worktree_changes(project_dir, where))
+
+
+def _committed_work(project_dir, where, sha):
+    """N when the N >= 1 commits since the recorded head `sha` changed project files; 0 when `sha` is not an ancestor
+    of HEAD, HEAD is not ahead, or only IGNORED_PREFIXES paths changed."""
+    ahead = commits_ahead(project_dir, sha)
+    if not ahead:
+        return 0
+    out = _git(project_dir, "diff", "--name-only", "-z", sha, "HEAD", "--", ".")
+    return ahead if _project_paths((out or "").split("\0"), where[1]) else 0
 
 
 def stop_decision(payload, project_dir, marker_dir):
@@ -238,8 +390,16 @@ def stop_decision(payload, project_dir, marker_dir):
     structure = structure_problems(state_text)
     if structure:
         problems.append("STATE.md structure: " + "; ".join(structure) + ".")
-    if _work_newer_than(project_dir, state_path.stat().st_mtime):
-        problems.append("Files changed after STATE.md was last written: update .claude/state/STATE.md "
+    where = _repo_location(project_dir)
+    causes = []
+    if where is not None:
+        if _work_newer_than(project_dir, where, state_path.stat().st_mtime):
+            causes.append("Files changed after STATE.md was last written")
+        committed = _committed_work(project_dir, where, parse_meta(state_text).get("head"))
+        if committed:
+            causes.append(f"{committed} commit(s) since its `head:` changed project files")
+    if causes:
+        problems.append(" and ".join(causes) + ": update .claude/state/STATE.md "
                         "(in progress, next, done, open questions, last session, `updated:` and `head:` lines) "
                         "and log any decision in DECISIONS.md.")
     if not problems:
@@ -257,10 +417,15 @@ def check_report(project_dir, today):
     text = load_state(project_dir)
     if text is None:
         return "No .claude/state/STATE.md found. Run `/project-state init` to create it.\n"
-    count = len(text.splitlines())
-    lines = [f"STATE.md: {count} lines (cap {STATE_LINE_CAP})" + (" - OVER" if count > STATE_LINE_CAP else "")]
+    count, meta = len(text.splitlines()), parse_meta(text)
+    over = count > STATE_LINE_CAP or len(text) > MAX_INJECT_CHARS
+    lines = [f"STATE.md: {count} lines (cap {STATE_LINE_CAP}), {len(text)} characters (cap {MAX_INJECT_CHARS})"
+             + (" - OVER" if over else "")]
     lines += [f"Structure: {p}" for p in structure_problems(text)] or ["Structure: ok"]
-    lines += staleness_warnings(parse_meta(text), project_dir, today) or ["Freshness: ok"]
+    lines += staleness_warnings(meta, project_dir, today) or ["Freshness: ok"]
+    ahead = commits_ahead(project_dir, meta.get("head"))
+    if ahead is not None:
+        lines.append(f"Commits since head: {ahead}")
     lines += [f"Secret: {name}:{n}" for name, n, _kind in _secret_hits(project_dir)] or ["Secrets: none"]
     return "\n".join(lines) + "\n"
 
@@ -268,7 +433,15 @@ def check_report(project_dir, today):
 def pre_compact_text():
     return ("When summarizing, keep verbatim: the current goal, the task in progress, the next steps, and any "
             "decision made this session. .claude/state/STATE.md is the source of truth and is reloaded after "
-            "compaction; record anything the summary would lose there first.")
+            "compaction; record anything the summary would lose there first. If the conversation holds a "
+            "`## Facts` block, keep it verbatim in the summary.")
+
+
+def _read_payload(stdin):
+    """The hook payload as text. A text stream is read through its byte layer and decoded as UTF-8 with replacement,
+    so a non-UTF-8 locale never drops `source` or `stop_hook_active`."""
+    raw = getattr(stdin, "buffer", stdin).read()
+    return raw.decode("utf-8", errors="replace") if isinstance(raw, bytes) else raw
 
 
 def main(argv, stdin, stdout):
@@ -278,7 +451,7 @@ def main(argv, stdin, stdout):
             stdout.write(check_report(os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd(), date.today()))
             return 0
         try:
-            payload = json.loads(stdin.read() or "{}")
+            payload = json.loads(_read_payload(stdin) or "{}")
             if not isinstance(payload, dict):
                 payload = {}
         except ValueError:

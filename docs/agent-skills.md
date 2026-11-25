@@ -1,6 +1,6 @@
 # Bộ skill làm việc với AI (agent-skills)
 
-`.claude/skills/` có một skill chạy tự động (`project-state`) và ba skill tham chiếu gọi tay. Hai vòng thử A/B (100 agent) không cho thấy ba skill tham chiếu làm Claude làm việc tốt hơn đáng kể, nên chúng được đặt `disable-model-invocation: true`: không tốn context mỗi phiên, gọi tay khi cần. Nguồn kiến thức: khóa CCAR (Certified Claude Architect), mỗi quy tắc gắn nhãn `[CCAR NN]` (số bài) hoặc `[practice]` (thực hành tốt nhưng khóa không nói).
+Trong bộ bốn skill ở `.claude/skills/`, một skill chạy tự động (`project-state`) và ba skill tham chiếu gọi tay. Hai vòng thử A/B (100 agent) không cho thấy ba skill tham chiếu làm Claude làm việc tốt hơn đáng kể, nên chúng được đặt `disable-model-invocation: true`: không tốn context mỗi phiên, gọi tay khi cần. Nguồn kiến thức: khóa CCAR (Certified Claude Architect), mỗi quy tắc gắn nhãn `[CCAR NN]` (số bài) hoặc `[practice]` (thực hành tốt nhưng khóa không nói).
 
 | Skill | Việc làm | Cách dùng |
 |---|---|---|
@@ -23,12 +23,12 @@ Mỗi thẻ mượn có nhãn domain `[D1..D5]`, nhãn nguồn `[CCAR NN]` hoặ
 
 ## Luồng state
 
-- `.claude/state/STATE.md` (≤80 dòng): mục tiêu, trạng thái, việc đang làm, việc kế tiếp, việc đã xong, câu hỏi mở, ghi chú, tóm tắt phiên trước. Hook SessionStart nạp nguyên văn vào mọi phiên (startup, resume, clear, compact).
+- `.claude/state/STATE.md` (≤80 dòng và ≤8.000 ký tự): mục tiêu, trạng thái, việc đang làm, việc kế tiếp, việc đã xong, câu hỏi mở, ghi chú, tóm tắt phiên trước. Hook SessionStart nạp vào mọi phiên (startup, resume, clear, compact); nếu vượt giới hạn nạp thì cắt Done trước, rồi Current state và Goal & scope, rồi phần cuối của mục dài nhất còn lại; Last session luôn được giữ nguyên.
 - `.claude/state/DECISIONS.md`: nhật ký quyết định (ngày, quyết định, lý do, phương án bỏ). Chỉ thêm mục, đọc khi cần.
 - `.claude/state/archive/`: phần Done đã cũ.
-- Hook Stop chặn dừng đúng một lần nếu file làm việc đổi mà STATE.md chưa cập nhật, hoặc STATE.md quá 80 dòng. Nếu state chứa chuỗi giống secret thì chặn mỗi lần, không in giá trị ra.
+- Hook Stop chặn dừng đúng một lần nếu file làm việc đổi mà STATE.md chưa cập nhật, hoặc STATE.md quá 80 dòng hoặc 8.000 ký tự, hoặc có commit mới chạm file dự án sau `head:`. Nếu state chứa chuỗi giống secret thì chặn mỗi lần, không in giá trị ra.
 - Hook Stop còn kiểm **cấu trúc** STATE.md (đủ 8 mục bắt buộc, có `updated:` và `head:`, Done ≤10 mục, Next ≤7 mục) trong cùng lần nhắc một-lần-mỗi-phiên. Chạy tay: `python .claude/skills/project-state/scripts/state_hook.py check` in báo cáo (số dòng, cấu trúc, độ tươi, vị trí secret, không bao giờ in giá trị secret).
-- Cảnh báo `STALE` khi state quá 14 ngày hoặc repo đã đi quá 30 commit so với `head:` đã ghi.
+- Cảnh báo `STALE` khi state quá 14 ngày hoặc repo đã đi quá 30 commit so với `head:` đã ghi; khi chỉ có vài commit mới thì hiện một dòng `NOTE` kèm tiêu đề các commit đó để agent đối chiếu trước khi tin state.
 - Agent không tự commit state; bạn quyết định khi nào commit.
 
 ## Cài vào dự án khác
@@ -44,5 +44,5 @@ Lưu ý: hook chỉ chạy sau khi bạn chấp nhận hộp thoại workspace t
 ## Kiểm thử
 
 ```bash
-python -m pytest tests/test_state_hook.py tests/test_state_install.py
+python -m pytest tests/test_state_hook.py tests/test_state_install.py tests/test_skills_frontmatter.py
 ```
