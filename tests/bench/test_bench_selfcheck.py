@@ -17,7 +17,7 @@ def _case_ids():
     return sorted(cases.CASES)
 
 
-@pytest.mark.parametrize("case_id", ["T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8"])
+@pytest.mark.parametrize("case_id", ["T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8", "H1", "H2", "H3", "H4", "H5", "H6"])
 def test_grader_accepts_oracle_and_rejects_noop(case_id):
     import cases
     import sandbox

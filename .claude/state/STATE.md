@@ -1,24 +1,28 @@
 # Project state
-updated: 2026-11-24
-head: bec29ea
+updated: 2026-11-25
+head: 2998299
 
 ## Goal & scope
 Personal Learning Base Builder: Udemy course transcripts, quizzes and attachments become clean Markdown for NotebookLM/LLMs (Python engine, `python -m engine <cmd>`, SQLite). AI extraction (vocab/knowledge) and the Claude-skill exporter were removed on purpose; do not rebuild them unprompted.
-Second track (this session): an agent-productivity skill set under `.claude/skills/` that carries project state across sessions and encodes context, prompt and orchestration practice from the CCAR course. Out of scope: other projects for now (workspace-local on purpose, for audit).
+Second track: an agent-productivity skill set under `.claude/skills/` that carries project state across sessions and encodes context, prompt and orchestration practice from the CCAR course. Now integrating the four skills into one engineering workflow (agent-orchestration as entry point, no 5th skill); only build what a benchmark shows is missing. Out of scope: other projects for now (workspace-local on purpose, for audit).
 
 ## Current state
-Ingestion pipeline is complete and unchanged this session: login, fetch, import, clean, export notebooklm, stats. CCAR (`certified-claude-architect-masterclass-2026`) is the only dev/test course.
-project-state (hooks + installer + structure lint) is the active skill; the three knowledge skills (context-discipline, prompt-craft, agent-orchestration) are manual references. Much of the session's work is uncommitted (see git status). Hooks are wired in `.claude/settings.json`.
+Ingestion pipeline is complete and unchanged: login, fetch, import, clean, export notebooklm, stats. CCAR (`certified-claude-architect-masterclass-2026`) is the only dev/test course.
+project-state (hooks + installer + structure lint) is the active skill; the three knowledge skills (context-discipline, prompt-craft, agent-orchestration) are manual references, now deduplicated with one owner per meaning. Benchmark harness in `tests/bench/` (committed T1-T8; H1-H6 uncommitted). Hooks are wired in `.claude/settings.json`.
 
 ## In progress
-- (none)
+- Integration plan reached Step 5 (final report): hard baseline passed 15/15 bare, so by the locked rule nothing is built for orchestration/prompt/context (details in DECISIONS.md).
 
 ## Next
-1. User reviews and commits the pending skill edits, tests, docs and state files (git status).
-2. Watch whether `project-state` earns its keep over a few weeks (stale state? Stop nudges useful?).
-3. Later: move the skills to user level or a plugin once audited (user's choice).
+1. Give the user the final report (spec section 12) with the backward-compat notes (escalate-tool wording removed, head resume rule, run-record rule moved) and let them decide whether to add the workflow text to agent-orchestration anyway.
+2. User reviews and commits (git status: H cases, loader, DECISIONS.md, STATE.md).
+3. (open) A harder, longer benchmark only if real use shows a gap; a sandbox cannot.
+4. Watch whether `project-state` earns its keep over a few weeks (stale state? Stop nudges useful?).
+5. Later: move the skills to user level or a plugin once audited (user's choice).
 
 ## Done
+- 2026-11-25: Hard baseline (21 sessions, 3.65 USD): bare passed H1-H3, H5, H6 15/15, so nothing is built for orchestration; H4 (decisions only in state) bare 0/3 vs skills 3/3, from the SessionStart hook (docs: DECISIONS.md).
+- 2026-11-25: Stage A baseline (bare Claude Code, T1-T8 x 2, effort high): 16/16 pass, 4.13 USD API-equivalent, no skills needed; only T6 used subagents. Hard cases H1-H6 built with adversarial grader review, selfcheck 6 passed in both modes, H4 also in the skills arm, full suite 260 passed, 14 skipped.
 - 2026-11-24: Contract spec A/B (wf_da046088-f4e, 80 agents): valid rate 100% in both arms (prose vs JSON Schema + example) on 4 contracts and 2 models, so the locked rule ships no schema files; value correctness was higher with the example (C1 1.0 vs 0.7, C2 0.9 vs 0.6), from the example not the schema (docs: DECISIONS.md).
 - 2026-11-24: Five extensions (wf_ffcf7da6-43f): STATE.md structure lint in the once-per-session Stop nudge + `state_hook.py check`, testing-prompts expansion, subtask criteria, handoff audit log, replan triggers; SKILL.md net-zero; 172 tests pass. Verifiers caught a secret leak in `check` (head: line) and non-UTF-8 crashes; both fixed and reproduced.
 - 2026-11-24: mattpocock mechanisms adopted net-zero (phase-boundary tree, two-axis review, ADR gate, reference-not-copy, fail-closed hook example) + CCA-F domain map in docs/agent-skills.md; docs verifier was wrong once on the hook trust dialog, corrected from the hooks page verbatim.
@@ -38,5 +42,5 @@ project-state (hooks + installer + structure lint) is the active skill; the thre
 - Ask decisions with AskUserQuestion, not chat lists.
 
 ## Last session
-Audited the user's review (34/39 techniques already covered), ran the contract A/B (no schemas), added five small extensions with a hook-side STATE.md lint. Left: user review and commit.
-First thing next: ask the user whether to commit.
+Integration grilling settled (Q1-Q11), audit and ownership consolidation done, benchmark harness, Stage A and the hard baseline run; the locked rule says build nothing for orchestration. Left: final report to the user and their decision.
+First thing next: report the results and ask whether to commit and whether to add workflow text anyway.
