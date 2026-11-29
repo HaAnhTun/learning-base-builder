@@ -1,0 +1,284 @@
+{
+  "quiz_id": 7078911,
+  "title": "kanji Quiz 2",
+  "type": "simple-quiz",
+  "version": 1,
+  "pass_percent": 70,
+  "description": "",
+  "position": 15,
+  "chapter_index": 9,
+  "chapter_title": "Kanji",
+  "lectures_before": 78,
+  "assessments": [
+    {
+      "_class": "assessment",
+      "id": 119878505,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>雨</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>うみ</p>",
+          "<p>かみ</p>",
+          "<p>あめ</p>",
+          "<p>あさ</p><p><br></p>"
+        ]
+      },
+      "correct_response": [
+        "c"
+      ],
+      "section": "",
+      "question_plain": "雨",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 119878513,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>外</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>かい</p>",
+          "<p>そど</p>",
+          "<p>げい</p>",
+          "<p>そと</p>"
+        ]
+      },
+      "correct_response": [
+        "d"
+      ],
+      "section": "",
+      "question_plain": "外",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 119878521,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>家</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>いえ</p>",
+          "<p>や</p>",
+          "<p>けん</p>",
+          "<p>かん</p>"
+        ]
+      },
+      "correct_response": [
+        "a"
+      ],
+      "section": "",
+      "question_plain": "家",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 119878525,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>すいようび</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>金曜日</p>",
+          "<p>水曜日</p>",
+          "<p>木曜日</p>",
+          "<p>火曜日</p>"
+        ]
+      },
+      "correct_response": [
+        "b"
+      ],
+      "section": "",
+      "question_plain": "すいようび",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 119878537,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>がっこう</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>学功</p>",
+          "<p>学赤</p>",
+          "<p>学変</p>",
+          "<p>学校</p>"
+        ]
+      },
+      "correct_response": [
+        "d"
+      ],
+      "section": "",
+      "question_plain": "がっこう",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 120129165,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p><code>駅</code>の南におおきい川があります。</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>えき</p>",
+          "<p>あき</p>",
+          "<p>うま</p>",
+          "<p>ゆき</p>"
+        ]
+      },
+      "correct_response": [
+        "a"
+      ],
+      "section": "",
+      "question_plain": "駅の南におおきい川があります。",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 120129179,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>駅の<code>南</code>におおきい川があります。</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>ひがし</p>",
+          "<p>きた</p>",
+          "<p>にし</p>",
+          "<p>みなみ</p>"
+        ]
+      },
+      "correct_response": [
+        "d"
+      ],
+      "section": "",
+      "question_plain": "駅の南におおきい川があります。",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 120129191,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>駅の南におおきい<code>川</code>があります。</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>がわ</p>",
+          "<p>かわ</p>",
+          "<p>せん</p>",
+          "<p>くに</p>"
+        ]
+      },
+      "correct_response": [
+        "b"
+      ],
+      "section": "",
+      "question_plain": "駅の南におおきい川があります。",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 120129207,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p><strong>今晩</strong>いっしょにビールをのみませんか。</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>けさ</p>",
+          "<p>ゆうべ</p>",
+          "<p>いまばん</p>",
+          "<p>こんばん</p>"
+        ]
+      },
+      "correct_response": [
+        "d"
+      ],
+      "section": "",
+      "question_plain": "今晩いっしょにビールをのみませんか。",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 120129439,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>来月<code><strong>一人で</strong></code>きょうとへいきますか。</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>ひとりで</p>",
+          "<p>いちにんで</p>",
+          "<p>いちひとで</p>",
+          "<p>いちじんで</p>"
+        ]
+      },
+      "correct_response": [
+        "a"
+      ],
+      "section": "",
+      "question_plain": "来月一人できょうとへいきますか。",
+      "related_lectures": []
+    }
+  ]
+}

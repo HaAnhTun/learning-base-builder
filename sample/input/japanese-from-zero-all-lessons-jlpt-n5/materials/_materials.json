@@ -1,0 +1,118 @@
+{
+  "course_id": 6705881,
+  "slug": "japanese-from-zero-all-lessons-jlpt-n5",
+  "title": "Japanese from zero  (All lessons JLPT N5)- Certification",
+  "url": "/course/japanese-from-zero-all-lessons-jlpt-n5/",
+  "host": "luvina.udemy.com",
+  "fetched_at": "2026-11-29T13:42:59+00:00",
+  "items": [
+    {
+      "lecture_id": 51542513,
+      "lecture_title": "Downloadable resources to practice hiragana and Katakana",
+      "chapter_index": 1,
+      "chapter_title": "Introduction",
+      "lecture_position": 14,
+      "kind": "file",
+      "title": "hiragana.pdf",
+      "filename": "014-hiragana.pdf",
+      "bytes": 499532,
+      "sha256": "75f316e8c41f9ce7d8fd67faba959e025fe14e725a32e0f8c426342c5635c6c4"
+    },
+    {
+      "lecture_id": 51542513,
+      "lecture_title": "Downloadable resources to practice hiragana and Katakana",
+      "chapter_index": 1,
+      "chapter_title": "Introduction",
+      "lecture_position": 14,
+      "kind": "file",
+      "title": "katakana.pdf",
+      "filename": "014-katakana.pdf",
+      "bytes": 480105,
+      "sha256": "ce23287351eb797a74cea0d3512cd64365681777fe026423538f24203448b433"
+    },
+    {
+      "lecture_id": 53074747,
+      "lecture_title": "Minna no Nihongo N5 textbook",
+      "chapter_index": 8,
+      "chapter_title": "Minna no Nihongo lesson 21-25",
+      "lecture_position": 75,
+      "kind": "file",
+      "title": "Minna no nihongo N5 Textbook.pdf",
+      "filename": "075-Minna-no-nihongo-N5-Textbook.pdf",
+      "bytes": 9024573,
+      "sha256": "3bab78f8c3406ef2eaa47393d3b286ad1785b3b704d847b45ba0463bf9ab3255"
+    },
+    {
+      "lecture_id": 51555869,
+      "lecture_title": "N5 Kanji PDF",
+      "chapter_index": 9,
+      "chapter_title": "Kanji",
+      "lecture_position": 78,
+      "kind": "file",
+      "title": "n5 KANJI.pdf",
+      "filename": "078-n5-KANJI.pdf",
+      "bytes": 13421066,
+      "sha256": "37cf757bbe3d20ae8b69d02eb8e208fe5a6fa90f917e865904f6a435c19d08ca"
+    },
+    {
+      "lecture_id": 51628107,
+      "lecture_title": "N5 mock test 1",
+      "chapter_index": 10,
+      "chapter_title": "Mock tests",
+      "lecture_position": 79,
+      "kind": "file",
+      "title": "N5-2012年12月-真题+解析+听力原文-高清打印版..pdf",
+      "filename": "079-N5-2012-12.pdf",
+      "bytes": 8033674,
+      "sha256": "75d9a6a8928f64bb302a43e334488100f0a7903875cb3dddf8319013249c3540"
+    },
+    {
+      "lecture_id": 51539923,
+      "lecture_title": "N5 Mock test 2",
+      "chapter_index": 10,
+      "chapter_title": "Mock tests",
+      "lecture_position": 80,
+      "kind": "file",
+      "title": "N5-2013年7月-真题+解析+听力原文-高清打印版..pdf",
+      "filename": "080-N5-2013-7.pdf",
+      "bytes": 8018373,
+      "sha256": "e63721ce3fefcc1c40a0dfc39cdd221e81073f15fb6c024aa3d7a868e1ef92c5"
+    },
+    {
+      "lecture_id": 51539923,
+      "lecture_title": "N5 Mock test 2",
+      "chapter_index": 10,
+      "chapter_title": "Mock tests",
+      "lecture_position": 80,
+      "kind": "file",
+      "title": "2013年7月 N5.mp3",
+      "filename": "080-2013-7-N5.mp3",
+      "bytes": 28470544,
+      "sha256": "ad43948e6dd89cdff016377488284745e2539879a9d7cf14cab14a2a963aba1d"
+    },
+    {
+      "lecture_id": 51539983,
+      "lecture_title": "N5 Mock test 3",
+      "chapter_index": 10,
+      "chapter_title": "Mock tests",
+      "lecture_position": 81,
+      "kind": "file",
+      "title": "N5-2018年-真题+解析+听力原文-高清打印版.pdf",
+      "filename": "081-N5-2018.pdf",
+      "bytes": 5360478,
+      "sha256": "2499f141f9f428412409b75af2f1b3b8e460386d070ea24aacda706bed69a624"
+    },
+    {
+      "lecture_id": 51539983,
+      "lecture_title": "N5 Mock test 3",
+      "chapter_index": 10,
+      "chapter_title": "Mock tests",
+      "lecture_position": 81,
+      "kind": "file",
+      "title": "试题集(2018) N5.mp3",
+      "filename": "081--2018-N5.mp3",
+      "bytes": 27518521,
+      "sha256": "46d85e0926553ee83636f45bc6a8dd41b302bc5a3c7923008a0ae89c696ca7f8"
+    }
+  ]
+}

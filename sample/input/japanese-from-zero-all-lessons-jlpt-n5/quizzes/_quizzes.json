@@ -1,0 +1,175 @@
+{
+  "course_id": 6705881,
+  "slug": "japanese-from-zero-all-lessons-jlpt-n5",
+  "title": "Japanese from zero  (All lessons JLPT N5)- Certification",
+  "url": "/course/japanese-from-zero-all-lessons-jlpt-n5/",
+  "host": "luvina.udemy.com",
+  "fetched_at": "2026-11-29T13:42:59+00:00",
+  "quizzes": [
+    {
+      "position": 1,
+      "quiz_id": 7065013,
+      "title": "Hiragana katakana Quiz",
+      "filename": "01-hiragana-katakana-quiz.json",
+      "chapter_index": 1,
+      "chapter_title": "Introduction",
+      "lectures_before": 13,
+      "questions": 10,
+      "sha256": "6f0cf82bb07c965d42d774519b7ab1426c7017fe5217b2e6a076d6e803b26d19"
+    },
+    {
+      "position": 2,
+      "quiz_id": 7060841,
+      "title": "Vocabulary Quiz 1",
+      "filename": "02-vocabulary-quiz-1.json",
+      "chapter_index": 2,
+      "chapter_title": "Minna no nihongo lesson 1-5",
+      "lectures_before": 24,
+      "questions": 22,
+      "sha256": "f20f300e48b7dea5cd28307d3e1ccef234a83984a2847c1aaaf3748244f27b2e"
+    },
+    {
+      "position": 3,
+      "quiz_id": 7060849,
+      "title": "Grammar Quiz 1",
+      "filename": "03-grammar-quiz-1.json",
+      "chapter_index": 2,
+      "chapter_title": "Minna no nihongo lesson 1-5",
+      "lectures_before": 24,
+      "questions": 20,
+      "sha256": "cfb1426b2fb53ff2e2bf9a1fe3a66810887f78132da35186bb42ad1627d69e63"
+    },
+    {
+      "position": 4,
+      "quiz_id": 7076389,
+      "title": "Quiz Adjectives",
+      "filename": "04-quiz-adjectives.json",
+      "chapter_index": 3,
+      "chapter_title": "Adjectives",
+      "lectures_before": 26,
+      "questions": 12,
+      "sha256": "cf7fad679038f8303be43bb489dde51cf12ad5b1db917b9e7a430c2c0a5fde8f"
+    },
+    {
+      "position": 5,
+      "quiz_id": 7065019,
+      "title": "Quiz - Basic Japanese",
+      "filename": "05-quiz-basic-japanese.json",
+      "chapter_index": 4,
+      "chapter_title": "Basic Japanese",
+      "lectures_before": 34,
+      "questions": 15,
+      "sha256": "22a51238475130480cfacdc1a84338508f484ce3578342f77ac3450492171af7"
+    },
+    {
+      "position": 6,
+      "quiz_id": 7065035,
+      "title": "Vocabulary Quiz 2",
+      "filename": "06-vocabulary-quiz-2.json",
+      "chapter_index": 5,
+      "chapter_title": "Minna no Nihongo lesson 6-10",
+      "lectures_before": 44,
+      "questions": 21,
+      "sha256": "c9b5ddec470280fa46f6ad031b73c4fa6166e16028cd720382dae48608d01287"
+    },
+    {
+      "position": 7,
+      "quiz_id": 7065037,
+      "title": "Grammar Quiz 2",
+      "filename": "07-grammar-quiz-2.json",
+      "chapter_index": 5,
+      "chapter_title": "Minna no Nihongo lesson 6-10",
+      "lectures_before": 44,
+      "questions": 31,
+      "sha256": "e62660947a6fbee9ebe83f157c248d718e0dc39076cc0d39eef98f04a50042a9"
+    },
+    {
+      "position": 8,
+      "quiz_id": 7065087,
+      "title": "Vocabulary Quiz 3",
+      "filename": "08-vocabulary-quiz-3.json",
+      "chapter_index": 6,
+      "chapter_title": "Minna no Nihongo lesson 11-15",
+      "lectures_before": 54,
+      "questions": 23,
+      "sha256": "392d70a3e6466e0220088cd7961cfe97efe5d996bee6f6d7ed9af2ff595a9ebd"
+    },
+    {
+      "position": 9,
+      "quiz_id": 7065089,
+      "title": "Grammar Quiz 3",
+      "filename": "09-grammar-quiz-3.json",
+      "chapter_index": 6,
+      "chapter_title": "Minna no Nihongo lesson 11-15",
+      "lectures_before": 54,
+      "questions": 15,
+      "sha256": "750163bb73d7795978248899c6be86f480303e26de0a82b27e74c4942e828758"
+    },
+    {
+      "position": 10,
+      "quiz_id": 7089873,
+      "title": "Vocabulary Quiz 4",
+      "filename": "10-vocabulary-quiz-4.json",
+      "chapter_index": 7,
+      "chapter_title": "Minna no Nihongo lesson 16-20",
+      "lectures_before": 64,
+      "questions": 10,
+      "sha256": "770b530e45f37d716141b014280cd5c72720e23707d9dced060fa68cd1b191a6"
+    },
+    {
+      "position": 11,
+      "quiz_id": 7089883,
+      "title": "Grammar Quiz 4",
+      "filename": "11-grammar-quiz-4.json",
+      "chapter_index": 7,
+      "chapter_title": "Minna no Nihongo lesson 16-20",
+      "lectures_before": 64,
+      "questions": 11,
+      "sha256": "579eb26ca2adb45d667ba1cc4b53605df8633b886c96de8ce94f3db89c13cb37"
+    },
+    {
+      "position": 12,
+      "quiz_id": 7089917,
+      "title": "Vocabulary Quiz 5",
+      "filename": "12-vocabulary-quiz-5.json",
+      "chapter_index": 8,
+      "chapter_title": "Minna no Nihongo lesson 21-25",
+      "lectures_before": 74,
+      "questions": 10,
+      "sha256": "82f7fd9ca5040853f24d81b0b5a5fac5210038b7e6d037e0db134759b704f079"
+    },
+    {
+      "position": 13,
+      "quiz_id": 7089923,
+      "title": "Vocabulary Quiz 6",
+      "filename": "13-vocabulary-quiz-6.json",
+      "chapter_index": 8,
+      "chapter_title": "Minna no Nihongo lesson 21-25",
+      "lectures_before": 74,
+      "questions": 10,
+      "sha256": "dc2aac025bceaa02aeac790580e932868fad9f276f23d385a4cd06949cb7e6d2"
+    },
+    {
+      "position": 14,
+      "quiz_id": 7077061,
+      "title": "Kanji Quiz 1",
+      "filename": "14-kanji-quiz-1.json",
+      "chapter_index": 9,
+      "chapter_title": "Kanji",
+      "lectures_before": 78,
+      "questions": 10,
+      "sha256": "313e6f4410421c1ae6a44c39452ed3f92c619df3ad8714f214f568192894e223"
+    },
+    {
+      "position": 15,
+      "quiz_id": 7078911,
+      "title": "kanji Quiz 2",
+      "filename": "15-kanji-quiz-2.json",
+      "chapter_index": 9,
+      "chapter_title": "Kanji",
+      "lectures_before": 78,
+      "questions": 10,
+      "sha256": "42c586d61da92a7536a002f303bc223c2853083ca2fcd6d9158767c9e75a0870"
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 # Project state
 updated: 2026-11-25
-head: 2998299
+head: 090837e
 
 ## Goal & scope
 Personal Learning Base Builder: Udemy course transcripts, quizzes and attachments become clean Markdown for NotebookLM/LLMs (Python engine, `python -m engine <cmd>`, SQLite). AI extraction (vocab/knowledge) and the Claude-skill exporter were removed on purpose; do not rebuild them unprompted.
@@ -15,7 +15,7 @@ project-state (hooks + installer + structure lint) is the active skill; the thre
 
 ## Next
 1. Give the user the final report (spec section 12) with the backward-compat notes (escalate-tool wording removed, head resume rule, run-record rule moved) and let them decide whether to add the workflow text to agent-orchestration anyway.
-2. User reviews and commits (git status: H cases, loader, DECISIONS.md, STATE.md).
+2. (done 2026-11-25: H cases committed as 090837e; this STATE.md edit stays uncommitted.)
 3. (open) A harder, longer benchmark only if real use shows a gap; a sandbox cannot.
 4. Watch whether `project-state` earns its keep over a few weeks (stale state? Stop nudges useful?).
 5. Later: move the skills to user level or a plugin once audited (user's choice).
@@ -43,4 +43,4 @@ project-state (hooks + installer + structure lint) is the active skill; the thre
 
 ## Last session
 Integration grilling settled (Q1-Q11), audit and ownership consolidation done, benchmark harness, Stage A and the hard baseline run; the locked rule says build nothing for orchestration. Left: final report to the user and their decision.
-First thing next: report the results and ask whether to commit and whether to add workflow text anyway.
+First thing next: nothing pending; user chose to stop at the report (no workflow text added to agent-orchestration).

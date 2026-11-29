@@ -1,0 +1,284 @@
+{
+  "quiz_id": 7077061,
+  "title": "Kanji Quiz 1",
+  "type": "simple-quiz",
+  "version": 1,
+  "pass_percent": 70,
+  "description": "",
+  "position": 14,
+  "chapter_index": 9,
+  "chapter_title": "Kanji",
+  "lectures_before": 78,
+  "assessments": [
+    {
+      "_class": "assessment",
+      "id": 119590481,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>手紙</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>てかみ</p>",
+          "<p>しゅかみ</p>",
+          "<p>てがみ</p>",
+          "<p>しゅがみ</p>"
+        ]
+      },
+      "correct_response": [
+        "c"
+      ],
+      "section": "",
+      "question_plain": "手紙",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 119590485,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>来月</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>くげつ</p>",
+          "<p>らいがつ</p>",
+          "<p>くがつ</p>",
+          "<p>らいげつ</p>"
+        ]
+      },
+      "correct_response": [
+        "d"
+      ],
+      "section": "",
+      "question_plain": "来月",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 119590487,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>読んで</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>すんで</p>",
+          "<p>やんで</p>",
+          "<p>さいんで</p>",
+          "<p>よんで</p>"
+        ]
+      },
+      "correct_response": [
+        "d"
+      ],
+      "section": "",
+      "question_plain": "読んで",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 119590493,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>銀行</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>きんこう</p>",
+          "<p>ぎんこう</p>",
+          "<p>ぎんきょ</p>",
+          "<p>きんきょ</p>"
+        ]
+      },
+      "correct_response": [
+        "b"
+      ],
+      "section": "",
+      "question_plain": "銀行",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 119590497,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>道</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>みち</p>",
+          "<p>まち</p>",
+          "<p>どう</p>",
+          "<p>とう</p>"
+        ]
+      },
+      "correct_response": [
+        "a"
+      ],
+      "section": "",
+      "question_plain": "道",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 119590605,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>左</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>みぎ</p>",
+          "<p>した</p>",
+          "<p>うえ</p>",
+          "<p>ひだり</p>"
+        ]
+      },
+      "correct_response": [
+        "d"
+      ],
+      "section": "",
+      "question_plain": "左",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 119590609,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>しんぶん</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>新聞</p>",
+          "<p>新刊</p>",
+          "<p>新間</p>",
+          "<p>新門</p>"
+        ]
+      },
+      "correct_response": [
+        "a"
+      ],
+      "section": "",
+      "question_plain": "しんぶん",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 119590611,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>時間</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>じかん</p>",
+          "<p>じけん</p>",
+          "<p>しかん</p>",
+          "<p>しけん</p>"
+        ]
+      },
+      "correct_response": [
+        "a"
+      ],
+      "section": "",
+      "question_plain": "時間",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 119590853,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>ながい</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>高い</p>",
+          "<p>張い</p>",
+          "<p>長い</p>",
+          "<p>短い</p>"
+        ]
+      },
+      "correct_response": [
+        "c"
+      ],
+      "section": "",
+      "question_plain": "ながい",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 119590857,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>でんしゃ</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>雷車</p>",
+          "<p>雷社</p>",
+          "<p>電社</p>",
+          "<p>電車</p>"
+        ]
+      },
+      "correct_response": [
+        "d"
+      ],
+      "section": "",
+      "question_plain": "でんしゃ",
+      "related_lectures": []
+    }
+  ]
+}

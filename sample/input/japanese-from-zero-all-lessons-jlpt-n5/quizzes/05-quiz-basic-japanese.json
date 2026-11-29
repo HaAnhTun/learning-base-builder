@@ -1,0 +1,403 @@
+{
+  "quiz_id": 7065019,
+  "title": "Quiz - Basic Japanese",
+  "type": "simple-quiz",
+  "version": 1,
+  "pass_percent": 70,
+  "description": "",
+  "position": 5,
+  "chapter_index": 4,
+  "chapter_title": "Basic Japanese",
+  "lectures_before": 34,
+  "assessments": [
+    {
+      "_class": "assessment",
+      "id": 118995971,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>ご・がつ</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>April</p>",
+          "<p>May</p>",
+          "<p>June</p>",
+          "<p>July</p>"
+        ]
+      },
+      "correct_response": [
+        "b"
+      ],
+      "section": "",
+      "question_plain": "ご・がつ",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118995975,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>じゅう・がつ</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>november</p>",
+          "<p>december</p>",
+          "<p>October</p>",
+          "<p>September</p>"
+        ]
+      },
+      "correct_response": [
+        "c"
+      ],
+      "section": "",
+      "question_plain": "じゅう・がつ",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118995979,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>じゅう・いち・にち</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>12th</p>",
+          "<p>13th</p>",
+          "<p>21th</p>",
+          "<p>11th</p>"
+        ]
+      },
+      "correct_response": [
+        "d"
+      ],
+      "section": "",
+      "question_plain": "じゅう・いち・にち",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118995983,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>ふつ・か</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>2nd</p>",
+          "<p>22nd</p>",
+          "<p>3rd</p>",
+          "<p>12th</p>"
+        ]
+      },
+      "correct_response": [
+        "a"
+      ],
+      "section": "",
+      "question_plain": "ふつ・か",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118995991,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>juu ni ji san-juu go-fun</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>2:35</p>",
+          "<p>12:45</p>",
+          "<p>12:35</p>",
+          "<p>2:45</p>"
+        ]
+      },
+      "correct_response": [
+        "c"
+      ],
+      "section": "",
+      "question_plain": "juu ni ji san-juu go-fun",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118995993,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>はちじごじゅっぷん</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>8:50</p>",
+          "<p>8:05</p>",
+          "<p>8:10</p>",
+          "<p>6:50</p>"
+        ]
+      },
+      "correct_response": [
+        "a"
+      ],
+      "section": "",
+      "question_plain": "はちじごじゅっぷん",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118996001,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>3 minutes</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>さんぷん</p>",
+          "<p>さんふん</p>"
+        ]
+      },
+      "correct_response": [
+        "a"
+      ],
+      "section": "",
+      "question_plain": "3 minutes",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118996007,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>8 minutes</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>はっぷん</p>",
+          "<p>はちふん</p>",
+          "<p>はちぷん</p>",
+          "<p>はっふん</p>"
+        ]
+      },
+      "correct_response": [
+        "a"
+      ],
+      "section": "",
+      "question_plain": "8 minutes",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118996011,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>しちじ</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>6 o'clock</p>",
+          "<p>7 o'clock</p>",
+          "<p>8 o'clock</p>"
+        ]
+      },
+      "correct_response": [
+        "b"
+      ],
+      "section": "",
+      "question_plain": "しちじ",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118996015,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>もくようび</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>wednesday</p>",
+          "<p>friday</p>",
+          "<p>thursday</p>",
+          "<p>tuesday</p>"
+        ]
+      },
+      "correct_response": [
+        "c"
+      ],
+      "section": "",
+      "question_plain": "もくようび",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118996019,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>Monday</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>げつようび</p>",
+          "<p>にちようび</p>",
+          "<p>かようび</p>"
+        ]
+      },
+      "correct_response": [
+        "a"
+      ],
+      "section": "",
+      "question_plain": "Monday",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118996023,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>さんがい</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>2nd floor</p>",
+          "<p>3rd floor</p>",
+          "<p>13th floor</p>"
+        ]
+      },
+      "correct_response": [
+        "b"
+      ],
+      "section": "",
+      "question_plain": "さんがい",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118996027,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>Ninth floor</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>きゅうかい</p>",
+          "<p>はっかい</p>",
+          "<p>はちかい</p>"
+        ]
+      },
+      "correct_response": [
+        "a"
+      ],
+      "section": "",
+      "question_plain": "Ninth floor",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118996031,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>にまん</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>200</p>",
+          "<p>2000</p>",
+          "<p>20000</p>"
+        ]
+      },
+      "correct_response": [
+        "c"
+      ],
+      "section": "",
+      "question_plain": "にまん",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118996035,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>さんぜん</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>30</p>",
+          "<p>3000</p>",
+          "<p>300</p>"
+        ]
+      },
+      "correct_response": [
+        "b"
+      ],
+      "section": "",
+      "question_plain": "さんぜん",
+      "related_lectures": []
+    }
+  ]
+}

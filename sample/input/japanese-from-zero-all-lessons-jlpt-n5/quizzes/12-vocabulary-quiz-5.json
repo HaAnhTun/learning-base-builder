@@ -1,0 +1,282 @@
+{
+  "quiz_id": 7089917,
+  "title": "Vocabulary Quiz 5",
+  "type": "simple-quiz",
+  "version": 1,
+  "pass_percent": 70,
+  "description": "",
+  "position": 12,
+  "chapter_index": 8,
+  "chapter_title": "Minna no Nihongo lesson 21-25",
+  "lectures_before": 74,
+  "assessments": [
+    {
+      "_class": "assessment",
+      "id": 124474543,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>かちます</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>lose</p>",
+          "<p>won</p>",
+          "<p>enough</p>",
+          "<p>less</p>"
+        ]
+      },
+      "correct_response": [
+        "b"
+      ],
+      "section": "",
+      "question_plain": "かちます",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 124474545,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>おなじ</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>same</p>",
+          "<p>different</p>",
+          "<p>lost</p>",
+          "<p>enough</p>"
+        ]
+      },
+      "correct_response": [
+        "a"
+      ],
+      "section": "",
+      "question_plain": "おなじ",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 124474549,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>こうちゃ</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>milk</p>",
+          "<p>soup</p>",
+          "<p>black tea</p>",
+          "<p>milk tea</p>"
+        ]
+      },
+      "correct_response": [
+        "c"
+      ],
+      "section": "",
+      "question_plain": "こうちゃ",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 124474553,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>あるきます</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>drive</p>",
+          "<p>run</p>",
+          "<p>walk</p>",
+          "<p>sleep</p>"
+        ]
+      },
+      "correct_response": [
+        "c"
+      ],
+      "section": "",
+      "question_plain": "あるきます",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 124474555,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>ききます「先生に」</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>ask teacher</p>",
+          "<p>tell teacher</p>",
+          "<p>look at the&nbsp; teacher</p>",
+          "<p>listen to the teacher</p>"
+        ]
+      },
+      "correct_response": [
+        "a"
+      ],
+      "section": "",
+      "question_plain": "ききます「先生に」",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 124474557,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>はし</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>bridge</p>",
+          "<p>road</p>",
+          "<p>dam</p>",
+          "<p>river</p>"
+        ]
+      },
+      "correct_response": [
+        "a"
+      ],
+      "section": "",
+      "question_plain": "はし",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 124474561,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>こしょう</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>broken down</p>",
+          "<p>move</p>",
+          "<p>work</p>",
+          "<p>start</p>"
+        ]
+      },
+      "correct_response": [
+        "a"
+      ],
+      "section": "",
+      "question_plain": "こしょう",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 124474563,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>いみ</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p> all</p>",
+          "<p>meaning</p>",
+          "<p>prepare</p>",
+          "<p>candy</p>"
+        ]
+      },
+      "correct_response": [
+        "b"
+      ],
+      "section": "",
+      "question_plain": "いみ",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 124474565,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>ほかに</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>unused</p>",
+          "<p>behind</p>",
+          "<p>other</p>"
+        ]
+      },
+      "correct_response": [
+        "c"
+      ],
+      "section": "",
+      "question_plain": "ほかに",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 124474595,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>たいしかん</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>library</p>",
+          "<p>embassy</p>",
+          "<p>playground</p>",
+          "<p>gym</p>"
+        ]
+      },
+      "correct_response": [
+        "b"
+      ],
+      "section": "",
+      "question_plain": "たいしかん",
+      "related_lectures": []
+    }
+  ]
+}

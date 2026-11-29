@@ -1,0 +1,833 @@
+{
+  "quiz_id": 7065037,
+  "title": "Grammar Quiz 2",
+  "type": "simple-quiz",
+  "version": 1,
+  "pass_percent": 70,
+  "description": "",
+  "position": 7,
+  "chapter_index": 5,
+  "chapter_title": "Minna no Nihongo lesson 6-10",
+  "lectures_before": 44,
+  "assessments": [
+    {
+      "_class": "assessment",
+      "id": 118996673,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>おちゃ ___ のみます。</p><p>I drink tea.</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>を</p>",
+          "<p>は</p>",
+          "<p>が</p>",
+          "<p>の</p>"
+        ]
+      },
+      "correct_response": [
+        "a"
+      ],
+      "section": "",
+      "question_plain": "おちゃ ___ のみます。I drink tea.",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118996677,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>なに を ＿＿＿＿＿</p><p>What do you eat?</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>のみますか</p>",
+          "<p>しますか</p>",
+          "<p>たべますか</p>"
+        ]
+      },
+      "correct_response": [
+        "c"
+      ],
+      "section": "",
+      "question_plain": "なに を ＿＿＿＿＿What do you eat?",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118996683,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>パーティー ＿＿＿＿＿</p><p>Have a party.</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>はします</p>",
+          "<p>がします</p>",
+          "<p>をします</p>"
+        ]
+      },
+      "correct_response": [
+        "c"
+      ],
+      "section": "",
+      "question_plain": "パーティー ＿＿＿＿＿Have a party.",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118996689,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>What is it?</p><p>＿＿＿ですか</p><p><br></p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>なん</p>",
+          "<p>なに</p>",
+          "<p>なんの</p>",
+          "<p>なんを</p>"
+        ]
+      },
+      "correct_response": [
+        "a"
+      ],
+      "section": "",
+      "question_plain": "What is it?＿＿＿ですか",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118996695,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>how many people?</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>なんにん</p>",
+          "<p>なんさい</p>",
+          "<p>なにご</p>"
+        ]
+      },
+      "correct_response": [
+        "a"
+      ],
+      "section": "",
+      "question_plain": "how many people?",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118996697,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>みせ ＿＿ さけ を かいました。</p><p>I bought Japanese wine at the restaurant.</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>を</p>",
+          "<p>で</p>",
+          "<p>へ</p>",
+          "<p>に</p>"
+        ]
+      },
+      "correct_response": [
+        "b"
+      ],
+      "section": "",
+      "question_plain": "みせ ＿＿ さけ を かいました。I bought Japanese wine at the restaurant.",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118996951,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>たべ＿＿＿＿</p><p>Let’s eat.</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>ません</p>",
+          "<p>ますか</p>",
+          "<p>ましょう</p>"
+        ]
+      },
+      "correct_response": [
+        "c"
+      ],
+      "section": "",
+      "question_plain": "たべ＿＿＿＿Let’s eat.",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118996955,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>Country</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>おくに</p>",
+          "<p>ごくに</p>",
+          "<p>おかに</p>"
+        ]
+      },
+      "correct_response": [
+        "a"
+      ],
+      "section": "",
+      "question_plain": "Country",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118996959,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>バス ＿＿ いきます。</p><p>I go by bus.</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>に</p>",
+          "<p>で</p>",
+          "<p>を</p>",
+          "<p>へ</p>"
+        ]
+      },
+      "correct_response": [
+        "b"
+      ],
+      "section": "",
+      "question_plain": "バス ＿＿ いきます。I go by bus.",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118996963,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>なん＿＿ おみずを のみますか。</p><p>What do you use to drink water with?</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>に</p>",
+          "<p>を</p>",
+          "<p>で</p>",
+          "<p>へ</p>"
+        ]
+      },
+      "correct_response": [
+        "c"
+      ],
+      "section": "",
+      "question_plain": "なん＿＿ おみずを のみますか。What do you use to drink water with?",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118996965,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>やまださん は ミラさん ＿＿＿ ほん を かしました。</p><p>Mr. Yamada lent book to Mr. Miller.</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>に</p>",
+          "<p>で</p>",
+          "<p>へ</p>",
+          "<p>を</p>"
+        ]
+      },
+      "correct_response": [
+        "a"
+      ],
+      "section": "",
+      "question_plain": "やまださん は ミラさん ＿＿＿ ほん を かしました。Mr. Yamada lent book to Mr. Miller.",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118996969,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>わたしは ともだち ＿＿ にほんごを ならいました。</p><p>I learned Japanese from friend.</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>を</p>",
+          "<p>に</p>",
+          "<p>へ</p>",
+          "<p>が</p>"
+        ]
+      },
+      "correct_response": [
+        "b"
+      ],
+      "section": "",
+      "question_plain": "わたしは ともだち ＿＿ にほんごを ならいました。I learned Japanese from friend.",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118996973,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>＿＿＿ さけを のみましたか。</p><p>Did you drink alcohol already?</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>もう</p>",
+          "<p>まだ</p>",
+          "<p>また</p>",
+          "<p>まで</p>"
+        ]
+      },
+      "correct_response": [
+        "a"
+      ],
+      "section": "",
+      "question_plain": "＿＿＿ さけを のみましたか。Did you drink alcohol already?",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118996975,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>サントスさん は ＿＿＿＿ です。</p><p>Mr. Santos is handsome.</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>きれい</p>",
+          "<p>しんせつ</p>",
+          "<p>ハンサム</p>"
+        ]
+      },
+      "correct_response": [
+        "c"
+      ],
+      "section": "",
+      "question_plain": "サントスさん は ＿＿＿＿ です。Mr. Santos is handsome.",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118996979,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>きょうと は ＿＿＿＿ です。</p><p>Kyoto is lively.</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>にぎやか</p>",
+          "<p>たかい</p>",
+          "<p>あつい</p>",
+          "<p>やすい</p>"
+        ]
+      },
+      "correct_response": [
+        "a"
+      ],
+      "section": "",
+      "question_plain": "きょうと は ＿＿＿＿ です。Kyoto is lively.",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118996983,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>たべもの は ＿＿＿＿＿＿ です。</p><p>The food is not tasty.</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>おいしくない</p>",
+          "<p>おいしい</p>",
+          "<p>からくない</p>",
+          "<p>からい</p>"
+        ]
+      },
+      "correct_response": [
+        "a"
+      ],
+      "section": "",
+      "question_plain": "たべもの は ＿＿＿＿＿＿ です。The food is not tasty.",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118996985,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>このコンピューター は べんり ＿＿＿＿＿＿</p><p>This computer is not convenient.</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>じゃありません</p>",
+          "<p>ありません</p>",
+          "<p>です</p>",
+          "<p>くない</p>"
+        ]
+      },
+      "correct_response": [
+        "a"
+      ],
+      "section": "",
+      "question_plain": "このコンピューター は べんり ＿＿＿＿＿＿This computer is not convenient.",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118996989,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>ほっかいど は ＿＿＿＿ ところ です。</p><p>Hokkaido is a quiet place.</p><p><br></p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>しずか</p>",
+          "<p>しずかな</p>",
+          "<p>しずかで</p>",
+          "<p>しずかに</p>"
+        ]
+      },
+      "correct_response": [
+        "b"
+      ],
+      "section": "",
+      "question_plain": "ほっかいど は ＿＿＿＿ ところ です。Hokkaido is a quiet place.",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118996993,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>たのしい えいが ＿＿ みます。</p><p>I will see an enjoyable movie.</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>は</p>",
+          "<p>が</p>",
+          "<p>を</p>",
+          "<p>に</p>"
+        ]
+      },
+      "correct_response": [
+        "c"
+      ],
+      "section": "",
+      "question_plain": "たのしい えいが ＿＿ みます。I will see an enjoyable movie.",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118996995,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>とうきょう は ＿＿＿ ですか。</p><p>How is Tokyo?</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>どう</p>",
+          "<p>どんあ</p>",
+          "<p>どこ</p>",
+          "<p>どちら</p>"
+        ]
+      },
+      "correct_response": [
+        "a"
+      ],
+      "section": "",
+      "question_plain": "とうきょう は ＿＿＿ ですか。How is Tokyo?",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118996997,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>このかばんは あかいです。＿＿＿ きれいです。</p><p>This bag is red and it is beautiful.</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>そちら</p>",
+          "<p>そして</p>",
+          "<p>が</p>",
+          "<p>けど</p>"
+        ]
+      },
+      "correct_response": [
+        "b"
+      ],
+      "section": "",
+      "question_plain": "このかばんは あかいです。＿＿＿ きれいです。This bag is red and it is beautiful.",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118997001,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>ようじ ＿＿ あります。</p><p>I have errands to do.</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>を</p>",
+          "<p>は</p>",
+          "<p>が</p>",
+          "<p>か</p>"
+        ]
+      },
+      "correct_response": [
+        "c"
+      ],
+      "section": "",
+      "question_plain": "ようじ ＿＿ あります。I have errands to do.",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118997005,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>にほんご ＿＿ わかります。</p><p>I understand Japanese.</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>か</p>",
+          "<p>が</p>",
+          "<p>を</p>",
+          "<p>に</p>"
+        ]
+      },
+      "correct_response": [
+        "b"
+      ],
+      "section": "",
+      "question_plain": "にほんご ＿＿ わかります。I understand Japanese.",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118997007,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>やさい が すき ＿＿＿＿＿</p><p>I don’t like vegetables.</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>です</p>",
+          "<p>じゃあありません。</p><p><br></p>",
+          "<p>くない</p>",
+          "<p>ありません</p>"
+        ]
+      },
+      "correct_response": [
+        "b"
+      ],
+      "section": "",
+      "question_plain": "やさい が すき ＿＿＿＿＿I don’t like vegetables.",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118997011,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>りょうり が ＿＿です。</p><p>I m bad at cooking</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>へた</p>",
+          "<p>じょうず</p>",
+          "<p>すき</p>",
+          "<p>きらい</p>"
+        ]
+      },
+      "correct_response": [
+        "a"
+      ],
+      "section": "",
+      "question_plain": "りょうり が ＿＿です。I m bad at cooking",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118997013,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>……サッカー が ＿＿＿です。</p><p>I like soccer.</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>へた</p>",
+          "<p>きらい</p>",
+          "<p>すき</p>",
+          "<p>じょうず</p>"
+        ]
+      },
+      "correct_response": [
+        "c"
+      ],
+      "section": "",
+      "question_plain": "……サッカー が ＿＿＿です。I like soccer.",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118997017,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>にほんご が ＿＿＿＿ わかります。</p><p>I understand the Japanese quite well.</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>だいたい</p>",
+          "<p>よく</p>",
+          "<p>ぜんぜん</p>"
+        ]
+      },
+      "correct_response": [
+        "a"
+      ],
+      "section": "",
+      "question_plain": "にほんご が ＿＿＿＿ わかります。I understand the Japanese quite well.",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118997019,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>にほんご が ＿＿＿＿＿ わかりません。</p><p>I don’t understand Japanese at all.</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>すこし</p>",
+          "<p>よく</p>",
+          "<p>ぜんぜん</p>"
+        ]
+      },
+      "correct_response": [
+        "c"
+      ],
+      "section": "",
+      "question_plain": "にほんご が ＿＿＿＿＿ わかりません。I don’t understand Japanese at all.",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118997021,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>うち に マリアさん が ＿＿＿＿。</p><p>Maria is at home.</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>います</p>",
+          "<p>あります</p>",
+          "<p>いません</p>",
+          "<p>ありません</p>"
+        ]
+      },
+      "correct_response": [
+        "a"
+      ],
+      "section": "",
+      "question_plain": "うち に マリアさん が ＿＿＿＿。Maria is at home.",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118997025,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>にかい に きっさてん が＿＿＿＿。</p><p>There is a coffee shop on the second floor</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>います</p>",
+          "<p>あります</p>",
+          "<p>ありません</p>"
+        ]
+      },
+      "correct_response": [
+        "b"
+      ],
+      "section": "",
+      "question_plain": "にかい に きっさてん が＿＿＿＿。There is a coffee shop on the second floor",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118997027,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>USJはおさかけん＿＿＿あります。</p><p>USJ is in Osaka.</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>に</p>",
+          "<p>で</p>",
+          "<p>へ</p>",
+          "<p>を</p>"
+        ]
+      },
+      "correct_response": [
+        "a"
+      ],
+      "section": "",
+      "question_plain": "USJはおさかけん＿＿＿あります。USJ is in Osaka.",
+      "related_lectures": []
+    }
+  ]
+}

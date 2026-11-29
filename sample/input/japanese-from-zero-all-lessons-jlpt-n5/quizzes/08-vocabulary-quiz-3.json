@@ -1,0 +1,623 @@
+{
+  "quiz_id": 7065087,
+  "title": "Vocabulary Quiz 3",
+  "type": "simple-quiz",
+  "version": 1,
+  "pass_percent": 70,
+  "description": "",
+  "position": 8,
+  "chapter_index": 6,
+  "chapter_title": "Minna no Nihongo lesson 11-15",
+  "lectures_before": 54,
+  "assessments": [
+    {
+      "_class": "assessment",
+      "id": 118998561,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>みっつ</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>two</p>",
+          "<p>three</p>",
+          "<p>four</p>",
+          "<p>thirteen</p>"
+        ]
+      },
+      "correct_response": [
+        "b"
+      ],
+      "section": "",
+      "question_plain": "みっつ",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118998567,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>やっつ</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>eight</p>",
+          "<p>four</p>",
+          "<p>eighteen</p>",
+          "<p>fourteen</p>"
+        ]
+      },
+      "correct_response": [
+        "a"
+      ],
+      "section": "",
+      "question_plain": "やっつ",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118998571,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>counter for people</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>だい</p>",
+          "<p>にん</p>",
+          "<p>まい</p>",
+          "<p>かい</p>"
+        ]
+      },
+      "correct_response": [
+        "b"
+      ],
+      "section": "",
+      "question_plain": "counter for people",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118998575,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>counter for paper, stamp etc.</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>かい</p>",
+          "<p>だい</p>",
+          "<p>まい</p>",
+          "<p>にん</p>"
+        ]
+      },
+      "correct_response": [
+        "c"
+      ],
+      "section": "",
+      "question_plain": "counter for paper, stamp etc.",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118998579,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>りんご</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>apple</p>",
+          "<p>orange</p>",
+          "<p>pineapple</p>",
+          "<p>kiwi</p>"
+        ]
+      },
+      "correct_response": [
+        "a"
+      ],
+      "section": "",
+      "question_plain": "りんご",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118998583,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>ふうとう</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>postcard</p>",
+          "<p>envelope</p>",
+          "<p>stamp</p>",
+          "<p>paper</p>"
+        ]
+      },
+      "correct_response": [
+        "b"
+      ],
+      "section": "",
+      "question_plain": "ふうとう",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118998587,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>two person</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>ふたつ</p>",
+          "<p>ふたり</p>",
+          "<p>ににん</p>",
+          "<p>に</p>"
+        ]
+      },
+      "correct_response": [
+        "b"
+      ],
+      "section": "",
+      "question_plain": "two person",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118998593,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>おにいさん</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>my younger brother</p>",
+          "<p>my elder brother</p>",
+          "<p>(someone else's) elder brother</p>"
+        ]
+      },
+      "correct_response": [
+        "c"
+      ],
+      "section": "",
+      "question_plain": "おにいさん",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118998599,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>いもうと</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>my younger sister</p>",
+          "<p>my younger brother</p>",
+          "<p>your brother</p>",
+          "<p>your sister</p>"
+        ]
+      },
+      "correct_response": [
+        "a"
+      ],
+      "section": "",
+      "question_plain": "いもうと",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118998603,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>-かげつ</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>-hour(s)</p>",
+          "<p>-week(s)</p>",
+          "<p>-months(s)</p>"
+        ]
+      },
+      "correct_response": [
+        "c"
+      ],
+      "section": "",
+      "question_plain": "-かげつ",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118998607,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>～にち</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>No of days</p>",
+          "<p>no. of people</p>",
+          "<p>no. of months</p>",
+          "<p>No. of years</p>"
+        ]
+      },
+      "correct_response": [
+        "a"
+      ],
+      "section": "",
+      "question_plain": "～にち",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118998613,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>おおい</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>many</p>",
+          "<p>less</p>",
+          "<p>far</p>",
+          "<p>near</p>"
+        ]
+      },
+      "correct_response": [
+        "a"
+      ],
+      "section": "",
+      "question_plain": "おおい",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118998617,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>すずしい</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>cool</p>",
+          "<p>warm</p>",
+          "<p>cold</p>",
+          "<p>hot</p>"
+        ]
+      },
+      "correct_response": [
+        "a"
+      ],
+      "section": "",
+      "question_plain": "すずしい",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118998619,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>かるい</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>tall</p>",
+          "<p>heavy</p>",
+          "<p>light</p>",
+          "<p>dark</p>"
+        ]
+      },
+      "correct_response": [
+        "c"
+      ],
+      "section": "",
+      "question_plain": "かるい",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118998623,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>くうこう</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>hotel</p>",
+          "<p>airport</p>",
+          "<p>school</p>",
+          "<p>bank</p>"
+        ]
+      },
+      "correct_response": [
+        "b"
+      ],
+      "section": "",
+      "question_plain": "くうこう",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118998627,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>しょくじします</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>to eat</p>",
+          "<p>to drink</p>",
+          "<p>to sleep</p>",
+          "<p>to go</p>"
+        ]
+      },
+      "correct_response": [
+        "a"
+      ],
+      "section": "",
+      "question_plain": "しょくじします",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118998631,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>かわ</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>river</p>",
+          "<p>mountain</p>",
+          "<p>park</p>",
+          "<p>valley</p>"
+        ]
+      },
+      "correct_response": [
+        "a"
+      ],
+      "section": "",
+      "question_plain": "かわ",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118998635,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>どこか</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>something</p>",
+          "<p>somewhere</p>"
+        ]
+      },
+      "correct_response": [
+        "b"
+      ],
+      "section": "",
+      "question_plain": "どこか",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118998637,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>いそぎます </p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>slow</p>",
+          "<p>hurry</p>",
+          "<p>waiting</p>",
+          "<p>tired</p>"
+        ]
+      },
+      "correct_response": [
+        "b"
+      ],
+      "section": "",
+      "question_plain": "いそぎます",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118998641,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>もちます</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>carry</p>",
+          "<p>throw</p>",
+          "<p>give</p>",
+          "<p>take</p>"
+        ]
+      },
+      "correct_response": [
+        "a"
+      ],
+      "section": "",
+      "question_plain": "もちます",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118998647,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>あとで</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>before</p>",
+          "<p>behind</p>",
+          "<p>after</p>"
+        ]
+      },
+      "correct_response": [
+        "c"
+      ],
+      "section": "",
+      "question_plain": "あとで",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118998653,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>しお</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>sugar</p>",
+          "<p>salt</p>",
+          "<p>pepper</p>"
+        ]
+      },
+      "correct_response": [
+        "b"
+      ],
+      "section": "",
+      "question_plain": "しお",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118998657,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>すわります</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>sit down</p>",
+          "<p>stand</p>",
+          "<p>sleep</p>",
+          "<p>wakeup</p>"
+        ]
+      },
+      "correct_response": [
+        "a"
+      ],
+      "section": "",
+      "question_plain": "すわります",
+      "related_lectures": []
+    }
+  ]
+}

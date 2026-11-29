@@ -1,0 +1,546 @@
+{
+  "quiz_id": 7060849,
+  "title": "Grammar Quiz 1",
+  "type": "simple-quiz",
+  "version": 1,
+  "pass_percent": 70,
+  "description": "",
+  "position": 3,
+  "chapter_index": 2,
+  "chapter_title": "Minna no nihongo lesson 1-5",
+  "lectures_before": 24,
+  "assessments": [
+    {
+      "_class": "assessment",
+      "id": 118693435,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>わたし___ きょうし です。Fill in the blank with appropriate particle.</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>を</p>",
+          "<p>は</p>",
+          "<p>が</p>"
+        ]
+      },
+      "correct_response": [
+        "b"
+      ],
+      "section": "",
+      "question_plain": "わたし___ きょうし です。Fill in the blank with appropriate particle.",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118693441,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>わたし は きょうし ＿＿＿＿＿＿＿</p><p><br></p><p> I’m not a teacher.</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>です</p>",
+          "<p>でした</p>",
+          "<p>じゃありません</p>",
+          "<p>ありません</p>"
+        ]
+      },
+      "correct_response": [
+        "c"
+      ],
+      "section": "",
+      "question_plain": "わたし は きょうし ＿＿＿＿＿＿＿ I’m not a teacher.",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118693445,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>サントスさん ＿＿＿せんせい です。</p><p><br></p><p>Mr. Santos is also a teacher.</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>は</p>",
+          "<p>だ</p>",
+          "<p>も</p>",
+          "<p>が</p>"
+        ]
+      },
+      "correct_response": [
+        "c"
+      ],
+      "section": "",
+      "question_plain": "サントスさん ＿＿＿せんせい です。Mr. Santos is also a teacher.",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118693449,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>さくらさんはIBM＿＿＿しゃいんです。</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>は</p>",
+          "<p>の</p>",
+          "<p>へ</p>",
+          "<p>も</p>"
+        ]
+      },
+      "correct_response": [
+        "b"
+      ],
+      "section": "",
+      "question_plain": "さくらさんはIBM＿＿＿しゃいんです。",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118693455,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>How old are you?</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>だれ</p>",
+          "<p>どなた</p>",
+          "<p>なんさい</p>",
+          "<p>なにさいい</p>"
+        ]
+      },
+      "correct_response": [
+        "c"
+      ],
+      "section": "",
+      "question_plain": "How old are you?",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118825615,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>This(here) is a book.</p><p>___ は ほん です。</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>それ</p>",
+          "<p>これ</p>",
+          "<p>あれ</p>"
+        ]
+      },
+      "correct_response": [
+        "b"
+      ],
+      "section": "",
+      "question_plain": "This(here) is a book.___ は ほん です。",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118825675,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>＿＿＿は かばん ですか。</p><p>Is that a bag.</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>それ</p>",
+          "<p>これ</p>",
+          "<p>どれ</p>"
+        ]
+      },
+      "correct_response": [
+        "a"
+      ],
+      "section": "",
+      "question_plain": "＿＿＿は かばん ですか。Is that a bag.",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118825683,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>＿＿＿ は なんですか。</p><p>What is that thing over there?</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>これ</p>",
+          "<p>それ</p>",
+          "<p>あれ</p>"
+        ]
+      },
+      "correct_response": [
+        "c"
+      ],
+      "section": "",
+      "question_plain": "＿＿＿ は なんですか。What is that thing over there?",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118825689,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>＿＿＿＿ノート は わたしの です。</p><p>This notebook is mine.</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>これ</p>",
+          "<p>この</p>",
+          "<p>それ</p>",
+          "<p>どれ</p>"
+        ]
+      },
+      "correct_response": [
+        "b"
+      ],
+      "section": "",
+      "question_plain": "＿＿＿＿ノート は わたしの です。This notebook is mine.",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118825695,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>これは ノートです＿、てちょうです＿。</p><p>Is this notebook or pocket notebook?</p><p><br></p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>が、が</p>",
+          "<p>か、か</p>",
+          "<p>は、は</p>",
+          "<p>の、の</p>"
+        ]
+      },
+      "correct_response": [
+        "b"
+      ],
+      "section": "",
+      "question_plain": "これは ノートです＿、てちょうです＿。Is this notebook or pocket notebook?",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118825701,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>カメラ＿＿＿ほん。</p><p>book about camera</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>の</p>",
+          "<p>は</p>",
+          "<p>を</p>",
+          "<p>が</p>"
+        ]
+      },
+      "correct_response": [
+        "a"
+      ],
+      "section": "",
+      "question_plain": "カメラ＿＿＿ほん。book about camera",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118825715,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>あれは ＿＿＿ めいし ですか。<br>Whose business card is that over there?</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>なんお</p>",
+          "<p>だれの</p>",
+          "<p>だれ</p>",
+          "<p>どれ</p>"
+        ]
+      },
+      "correct_response": [
+        "b"
+      ],
+      "section": "",
+      "question_plain": "あれは ＿＿＿ めいし ですか。Whose business card is that over there?",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118825923,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>______は うけつけ です。</p><p>This is the reception desk.</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>doko</p>",
+          "<p>koko</p>",
+          "<p>soko</p>",
+          "<p>asoko</p>"
+        ]
+      },
+      "correct_response": [
+        "b"
+      ],
+      "section": "",
+      "question_plain": "______は うけつけ です。This is the reception desk.",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118825941,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>… にほん__ くるま です。</p><p>It was made in Japan.</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>が</p>",
+          "<p>の</p>",
+          "<p>か</p>",
+          "<p>へ</p>"
+        ]
+      },
+      "correct_response": [
+        "b"
+      ],
+      "section": "",
+      "question_plain": "… にほん__ くるま です。It was made in Japan.",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118826199,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>いま ____じ ですか？</p><p>What time is it now?</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>いくら</p>",
+          "<p>なん</p>",
+          "<p>なに</p>",
+          "<p>どれ</p>"
+        ]
+      },
+      "correct_response": [
+        "b"
+      ],
+      "section": "",
+      "question_plain": "いま ____じ ですか？What time is it now?",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118826203,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>I study everyday.</p><p>わたし は ＿＿＿＿＿ べんきょうします.</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>まいげつ</p>",
+          "<p>まいにち</p>",
+          "<p>まいあさ</p>",
+          "<p>まいねん</p>"
+        ]
+      },
+      "correct_response": [
+        "b"
+      ],
+      "section": "",
+      "question_plain": "I study everyday.わたし は ＿＿＿＿＿ べんきょうします.",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118826207,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>あなた は なんじ ＿＿ ねますか？</p><p>What time do you sleep?</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>に</p>",
+          "<p>へ</p>",
+          "<p>で</p>",
+          "<p>の</p>"
+        ]
+      },
+      "correct_response": [
+        "a"
+      ],
+      "section": "",
+      "question_plain": "あなた は なんじ ＿＿ ねますか？What time do you sleep?",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118826213,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p><br></p><p>わたしはあした７じに＿＿＿＿。</p><p>I will wake up at seven tomorrow.</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>おきません</p>",
+          "<p>おします</p>",
+          "<p>おきます</p>",
+          "<p>あけます</p>"
+        ]
+      },
+      "correct_response": [
+        "c"
+      ],
+      "section": "",
+      "question_plain": "わたしはあした７じに＿＿＿＿。I will wake up at seven tomorrow.",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118826363,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>きのうべんきょう＿＿＿＿＿＿＿。</p><p>I didn’t study yesterday.</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>しました</p>",
+          "<p>しませんでした</p>",
+          "<p>した</p>",
+          "<p>です</p>"
+        ]
+      },
+      "correct_response": [
+        "b"
+      ],
+      "section": "",
+      "question_plain": "きのうべんきょう＿＿＿＿＿＿＿。I didn’t study yesterday.",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118826503,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>ぎんこうはくじ＿＿＿いちじまでです</p><p>Bank is open from 9 to 1</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>から</p>",
+          "<p>けら</p>",
+          "<p>まで</p>",
+          "<p>が</p>"
+        ]
+      },
+      "correct_response": [
+        "a"
+      ],
+      "section": "",
+      "question_plain": "ぎんこうはくじ＿＿＿いちじまでですBank is open from 9 to 1",
+      "related_lectures": []
+    }
+  ]
+}

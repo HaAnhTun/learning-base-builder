@@ -1,0 +1,284 @@
+{
+  "quiz_id": 7065013,
+  "title": "Hiragana katakana Quiz",
+  "type": "simple-quiz",
+  "version": 1,
+  "pass_percent": 70,
+  "description": "",
+  "position": 1,
+  "chapter_index": 1,
+  "chapter_title": "Introduction",
+  "lectures_before": 13,
+  "assessments": [
+    {
+      "_class": "assessment",
+      "id": 118995903,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>いえ</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>ue</p>",
+          "<p>nae</p>",
+          "<p>ie</p>",
+          "<p>ao</p>"
+        ]
+      },
+      "correct_response": [
+        "c"
+      ],
+      "section": "",
+      "question_plain": "いえ",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118995907,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>あう</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>ai</p>",
+          "<p>au</p>",
+          "<p>aka</p>",
+          "<p>iu</p>"
+        ]
+      },
+      "correct_response": [
+        "b"
+      ],
+      "section": "",
+      "question_plain": "あう",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118995911,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>とけい</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>takai</p>",
+          "<p>tokai</p>",
+          "<p>tokei</p>",
+          "<p>tekai</p>"
+        ]
+      },
+      "correct_response": [
+        "c"
+      ],
+      "section": "",
+      "question_plain": "とけい",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118995915,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>そこ</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>soko</p>",
+          "<p>koko</p>",
+          "<p>soka</p>",
+          "<p>kosa</p>"
+        ]
+      },
+      "correct_response": [
+        "a"
+      ],
+      "section": "",
+      "question_plain": "そこ",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118995917,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>かさ</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>saka</p>",
+          "<p>kara</p>",
+          "<p>kesa</p>",
+          "<p>kasa</p>"
+        ]
+      },
+      "correct_response": [
+        "d"
+      ],
+      "section": "",
+      "question_plain": "かさ",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118995921,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>コーヒー</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>koohe</p>",
+          "<p>koohii</p>",
+          "<p>koha</p>",
+          "<p>kahii</p>"
+        ]
+      },
+      "correct_response": [
+        "b"
+      ],
+      "section": "",
+      "question_plain": "コーヒー",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118995923,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>バス</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>pasu</p>",
+          "<p>basu</p>",
+          "<p>basa</p>",
+          "<p>base</p>"
+        ]
+      },
+      "correct_response": [
+        "b"
+      ],
+      "section": "",
+      "question_plain": "バス",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118995929,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>ドア</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>doa</p>",
+          "<p>doe</p>",
+          "<p>toa</p>",
+          "<p>toe</p>"
+        ]
+      },
+      "correct_response": [
+        "a"
+      ],
+      "section": "",
+      "question_plain": "ドア",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118995933,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>カメラ</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>kamira</p>",
+          "<p>kamera</p>",
+          "<p>kemera</p>",
+          "<p>kimera</p>"
+        ]
+      },
+      "correct_response": [
+        "b"
+      ],
+      "section": "",
+      "question_plain": "カメラ",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 118995935,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>パン</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>pan</p>",
+          "<p>pen</p>",
+          "<p>ban</p>",
+          "<p>ben</p>"
+        ]
+      },
+      "correct_response": [
+        "a"
+      ],
+      "section": "",
+      "question_plain": "パン",
+      "related_lectures": []
+    }
+  ]
+}

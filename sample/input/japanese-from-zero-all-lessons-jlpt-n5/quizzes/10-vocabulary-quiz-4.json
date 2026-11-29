@@ -1,0 +1,284 @@
+{
+  "quiz_id": 7089873,
+  "title": "Vocabulary Quiz 4",
+  "type": "simple-quiz",
+  "version": 1,
+  "pass_percent": 70,
+  "description": "",
+  "position": 10,
+  "chapter_index": 7,
+  "chapter_title": "Minna no Nihongo lesson 16-20",
+  "lectures_before": 64,
+  "assessments": [
+    {
+      "_class": "assessment",
+      "id": 120143903,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>あかるい</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>dark</p>",
+          "<p>shining</p>",
+          "<p>long</p>",
+          "<p>short</p>"
+        ]
+      },
+      "correct_response": [
+        "b"
+      ],
+      "section": "",
+      "question_plain": "あかるい",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 120143913,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>かお</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>head</p>",
+          "<p>neck</p>",
+          "<p>face</p>",
+          "<p>hand</p>"
+        ]
+      },
+      "correct_response": [
+        "c"
+      ],
+      "section": "",
+      "question_plain": "かお",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 120143925,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>おなか</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>neck</p>",
+          "<p>head</p>",
+          "<p>stomach</p>",
+          "<p>face</p>"
+        ]
+      },
+      "correct_response": [
+        "c"
+      ],
+      "section": "",
+      "question_plain": "おなか",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 120144039,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>かえします</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>return</p>",
+          "<p>borrow</p>",
+          "<p>give</p>",
+          "<p>receive</p>"
+        ]
+      },
+      "correct_response": [
+        "a"
+      ],
+      "section": "",
+      "question_plain": "かえします",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 120144055,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>こたえ</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>question</p>",
+          "<p>answer</p>",
+          "<p>problem</p>",
+          "<p>reason</p>"
+        ]
+      },
+      "correct_response": [
+        "b"
+      ],
+      "section": "",
+      "question_plain": "こたえ",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 120144073,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>ねつ</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>cough</p>",
+          "<p>cold</p>",
+          "<p>fever</p>",
+          "<p>sneeze</p>"
+        ]
+      },
+      "correct_response": [
+        "c"
+      ],
+      "section": "",
+      "question_plain": "ねつ",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 120144093,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>あらいます</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>smoke</p>",
+          "<p>wash</p>",
+          "<p>add</p>",
+          "<p>bath</p>"
+        ]
+      },
+      "correct_response": [
+        "b"
+      ],
+      "section": "",
+      "question_plain": "あらいます",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 120144217,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>つよい</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>front</p>",
+          "<p>weak</p>",
+          "<p>strong</p>",
+          "<p>tall</p>"
+        ]
+      },
+      "correct_response": [
+        "c"
+      ],
+      "section": "",
+      "question_plain": "つよい",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 120144227,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>しかし</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>however</p>",
+          "<p>moreover</p>",
+          "<p>also</p>",
+          "<p>sometimes</p>"
+        ]
+      },
+      "correct_response": [
+        "a"
+      ],
+      "section": "",
+      "question_plain": "しかし",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 120144239,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>しゅうりします</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>to remove</p>",
+          "<p>to call</p>",
+          "<p>to repair</p>",
+          "<p>to put on</p>"
+        ]
+      },
+      "correct_response": [
+        "c"
+      ],
+      "section": "",
+      "question_plain": "しゅうりします",
+      "related_lectures": []
+    }
+  ]
+}

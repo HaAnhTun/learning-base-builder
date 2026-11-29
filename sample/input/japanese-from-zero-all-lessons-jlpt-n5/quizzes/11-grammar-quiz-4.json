@@ -1,0 +1,311 @@
+{
+  "quiz_id": 7089883,
+  "title": "Grammar Quiz 4",
+  "type": "simple-quiz",
+  "version": 1,
+  "pass_percent": 70,
+  "description": "",
+  "position": 11,
+  "chapter_index": 7,
+  "chapter_title": "Minna no Nihongo lesson 16-20",
+  "lectures_before": 64,
+  "assessments": [
+    {
+      "_class": "assessment",
+      "id": 120144465,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>Let’s eat.</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>たべません</p>",
+          "<p>たべます</p>",
+          "<p>たべましょう</p>",
+          "<p>たべました</p>"
+        ]
+      },
+      "correct_response": [
+        "c"
+      ],
+      "section": "",
+      "question_plain": "Let’s eat.",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 120144481,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>I m not free tomorrow.</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>あしたひまです</p>",
+          "<p>あしたひまじゃありません</p>",
+          "<p>あしたひまでした</p>",
+          "<p>あしたひまじゃありませんでした</p>"
+        ]
+      },
+      "correct_response": [
+        "b"
+      ],
+      "section": "",
+      "question_plain": "I m not free tomorrow.",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 120144493,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>おさけを＿＿＿ことがありますか。</p><p>Have you ever drunk alcohol?</p><p><br></p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>のんだ</p>",
+          "<p>のんで</p>",
+          "<p>のみ</p>",
+          "<p>のむ</p>"
+        ]
+      },
+      "correct_response": [
+        "a"
+      ],
+      "section": "",
+      "question_plain": "おさけを＿＿＿ことがありますか。Have you ever drunk alcohol?",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 120144499,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>にほんに＿＿＿ことがあります。</p><p>I have been to Japan.</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>いきます</p>",
+          "<p>いく</p>",
+          "<p>いった</p>",
+          "<p>いって</p>"
+        ]
+      },
+      "correct_response": [
+        "c"
+      ],
+      "section": "",
+      "question_plain": "にほんに＿＿＿ことがあります。I have been to Japan.",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 120144507,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>バスが ＿＿＿＿＿ きません。</p><p>Bus is not coming</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>ぜひ</p>",
+          "<p>なかなか</p>",
+          "<p>それで</p>",
+          "<p>そうですね</p>"
+        ]
+      },
+      "correct_response": [
+        "b"
+      ],
+      "section": "",
+      "question_plain": "バスが ＿＿＿＿＿ きません。Bus is not coming",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 120144517,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>５ねん＿＿＿にほんにきました。</p><p>I came to Japan 5 years ago.</p><p><br></p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>まえに</p>",
+          "<p>いこう</p>",
+          "<p>いぜん</p>",
+          "<p>まだ</p>"
+        ]
+      },
+      "correct_response": [
+        "a"
+      ],
+      "section": "",
+      "question_plain": "５ねん＿＿＿にほんにきました。I came to Japan 5 years ago.",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 120144525,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>＿＿＿＿＿＿の まえに いのり をします。</p><p>I do prayer before meals.</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>かいぎ</p>",
+          "<p>しょくじ</p>",
+          "<p>いく</p>",
+          "<p>ねる</p>"
+        ]
+      },
+      "correct_response": [
+        "b"
+      ],
+      "section": "",
+      "question_plain": "＿＿＿＿＿＿の まえに いのり をします。I do prayer before meals.",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 120144639,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>おっとはりょうり＿＿＿＿＿＿</p><p>My husband can cook.</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>がする</p>",
+          "<p>ができます</p>",
+          "<p>をできます</p>",
+          "<p>をします</p>"
+        ]
+      },
+      "correct_response": [
+        "b"
+      ],
+      "section": "",
+      "question_plain": "おっとはりょうり＿＿＿＿＿＿My husband can cook.",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 120144763,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>かんじを＿＿＿ことができます。</p><p>I can read kanji.</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>よみます</p>",
+          "<p>よんだ</p>",
+          "<p>よむ</p>",
+          "<p>よめる</p>"
+        ]
+      },
+      "correct_response": [
+        "c"
+      ],
+      "section": "",
+      "question_plain": "かんじを＿＿＿ことができます。I can read kanji.",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 120144809,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>くうじからごじ＿＿＿＿はたらきます。</p><p><br></p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>まだ</p>",
+          "<p>までに</p>",
+          "<p>まで</p>",
+          "<p>まだに</p>"
+        ]
+      },
+      "correct_response": [
+        "c"
+      ],
+      "section": "",
+      "question_plain": "くうじからごじ＿＿＿＿はたらきます。",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 120144837,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>この じどうはんばいき は＿＿＿＿ つかいますか。</p><p>How do we use this vending machine?</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>どうやって</p>",
+          "<p>どれくらい</p>",
+          "<p>なんで</p>",
+          "<p>どの</p>"
+        ]
+      },
+      "correct_response": [
+        "a"
+      ],
+      "section": "",
+      "question_plain": "この じどうはんばいき は＿＿＿＿ つかいますか。How do we use this vending machine?",
+      "related_lectures": []
+    }
+  ]
+}

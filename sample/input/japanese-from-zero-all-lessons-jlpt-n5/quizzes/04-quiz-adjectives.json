@@ -1,0 +1,290 @@
+{
+  "quiz_id": 7076389,
+  "title": "Quiz Adjectives",
+  "type": "simple-quiz",
+  "version": 1,
+  "pass_percent": 70,
+  "description": "",
+  "position": 4,
+  "chapter_index": 3,
+  "chapter_title": "Adjectives",
+  "lectures_before": 26,
+  "assessments": [
+    {
+      "_class": "assessment",
+      "id": 119458649,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>きれい</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>な- Adj</p>",
+          "<p>い- Adj</p>"
+        ]
+      },
+      "correct_response": [
+        "a"
+      ],
+      "section": "",
+      "question_plain": "きれい",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 119511503,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>さむい</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>なーAdj</p>",
+          "<p>いーAdj</p>"
+        ]
+      },
+      "correct_response": [
+        "b"
+      ],
+      "section": "",
+      "question_plain": "さむい",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 119511517,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>ハンサム</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>な-Adj</p>",
+          "<p>い- Adj</p>"
+        ]
+      },
+      "correct_response": [
+        "a"
+      ],
+      "section": "",
+      "question_plain": "ハンサム",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 119511523,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>あたたかい</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>な- Adj</p>",
+          "<p>い- Adj</p>"
+        ]
+      },
+      "correct_response": [
+        "b"
+      ],
+      "section": "",
+      "question_plain": "あたたかい",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 119511569,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>きらい</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>な- Adj</p>",
+          "<p>い- Adj</p>"
+        ]
+      },
+      "correct_response": [
+        "a"
+      ],
+      "section": "",
+      "question_plain": "きらい",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 119511575,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>すき</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>な- Adj</p>",
+          "<p>い- Adj</p>"
+        ]
+      },
+      "correct_response": [
+        "a"
+      ],
+      "section": "",
+      "question_plain": "すき",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 119511581,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>かんたん</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>な- Adj</p>",
+          "<p>い- Adj</p>"
+        ]
+      },
+      "correct_response": [
+        "a"
+      ],
+      "section": "",
+      "question_plain": "かんたん",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 119511587,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>げんき</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>な- Adj</p>",
+          "<p>い- Adj</p>"
+        ]
+      },
+      "correct_response": [
+        "a"
+      ],
+      "section": "",
+      "question_plain": "げんき",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 119512569,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>ふるい</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>な- Adj</p>",
+          "<p>い-Adj</p>"
+        ]
+      },
+      "correct_response": [
+        "b"
+      ],
+      "section": "",
+      "question_plain": "ふるい",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 119512579,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>ながい</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>な- Adj</p>",
+          "<p>い- Adj</p>"
+        ]
+      },
+      "correct_response": [
+        "b"
+      ],
+      "section": "",
+      "question_plain": "ながい",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 119512585,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>すくない</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>な</p>",
+          "<p>い</p>"
+        ]
+      },
+      "correct_response": [
+        "b"
+      ],
+      "section": "",
+      "question_plain": "すくない",
+      "related_lectures": []
+    },
+    {
+      "_class": "assessment",
+      "id": 119512591,
+      "assessment_type": "multiple-choice",
+      "prompt": {
+        "question": "<p>あかるい</p>",
+        "relatedLectureIds": "",
+        "feedbacks": [
+          "",
+          ""
+        ],
+        "answers": [
+          "<p>な- Adj</p>",
+          "<p>い- Adj</p>"
+        ]
+      },
+      "correct_response": [
+        "b"
+      ],
+      "section": "",
+      "question_plain": "あかるい",
+      "related_lectures": []
+    }
+  ]
+}
