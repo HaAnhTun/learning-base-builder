@@ -1,0 +1,11 @@
+# Conversion output (default -o)
+outputs/
+
+# Local corpus profiles may contain client-specific terms
+*.profile.json
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

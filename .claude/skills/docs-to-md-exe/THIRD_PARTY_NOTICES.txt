@@ -1,0 +1,30 @@
+Third-party components bundled in _internal\
+=============================================
+
+docs-to-md.exe is built with PyInstaller and bundles the following
+components. Each keeps its own license.
+
+Component            Version   License
+-------------------  --------  -----------------------------------------------
+Python runtime       3.13.2    PSF License Agreement
+PyInstaller          6.22.3    GPL-2.0 with bootloader exception
+PyMuPDF / MuPDF      1.28.2    GNU AGPL-3.0 (commercial license available from Artifex)
+python-docx          1.2.0     MIT
+openpyxl             3.1.5     MIT
+et_xmlfile           2.0.0     MIT
+lxml                 6.2.1     BSD-3-Clause
+Pillow               13.0.0    MIT-CMU (HPND)
+pywin32              312       PSF License
+typing_extensions    4.16.0    PSF License
+
+Notes
+-----
+- PyMuPDF / MuPDF are licensed under the GNU Affero General Public License
+  v3. Distributing this bundle means distributing AGPL-licensed binaries:
+  the corresponding source code must be made available to recipients
+  (PyMuPDF: https://github.com/pymupdf/PyMuPDF, MuPDF: https://mupdf.com),
+  unless a commercial license from Artifex is obtained.
+- The PyInstaller bootloader exception allows distributing the generated
+  executable under terms of your choice.
+- Full license texts are included in the *.dist-info folders inside
+  _internal\ where the package ships them.

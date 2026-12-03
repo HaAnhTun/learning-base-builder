@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "docs-to-md"
+version = "1.0.0"
+description = "Convert Word (.docx), Excel (.xlsx) and PDF (.pdf) documents to Markdown via a single IR pipeline. Also usable as a Claude Code skill."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.9"
+dependencies = [
+    "python-docx>=1.1",
+    "openpyxl>=3.1",
+    # PyMuPDF 2.x pulls in ML layout deps (onnxruntime, numpy, pymupdf4llm);
+    # the parser only needs the classic fitz API.
+    "pymupdf>=1.24,<2",
+]
+
+[project.optional-dependencies]
+# Excel shape/diagram capture (--shapes). Windows + Microsoft Excel only.
+shapes = [
+    "pillow>=10.0",
+    "pywin32>=306; sys_platform == 'win32'",
+]
+test = ["pytest>=7"]
+build = ["pyinstaller>=6.0"]
+
+[project.scripts]
+docs-to-md = "docs_to_md_skill.docs_to_md:main"
+
+# Keep the flat tools/ layout (scripts import their siblings by name);
+# expose the folder as the `docs_to_md_skill` package for pip installs.
+[tool.setuptools]
+packages = ["docs_to_md_skill"]
+package-dir = { "docs_to_md_skill" = "tools" }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
