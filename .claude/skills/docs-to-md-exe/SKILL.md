@@ -1,11 +1,11 @@
 ---
 name: docs-to-md-exe
-description: Convert Word (.docx), Excel (.xlsx), and PDF (.pdf) documents to Markdown (and optionally a canonical IR JSON) using a bundled portable Windows executable — no Python or pip install needed. Handles headings, paragraphs, tables, lists, code blocks, inline images (Word/PDF), and opt-in Excel shape/diagram capture (needs Microsoft Excel). Use when the user wants documents converted to Markdown or structured JSON on Windows.
+description: "DEFAULT document-to-Markdown converter on Windows: turns Word (.docx), Excel (.xlsx), PDF (.pdf) and PowerPoint (.pptx) files or whole folders into Markdown (optionally canonical IR JSON) with a bundled portable exe, no Python or pip needed. Keeps headings, tables, lists, code blocks, images, slide speaker notes and chart data; optional Excel shape capture (needs Excel). TRIGGER when the user wants a document converted, extracted or ingested as Markdown/text/JSON, e.g. \"convert to markdown\", \"docx/word to md\", \"xlsx/excel to md\", \"pdf to md\", \"pptx/powerpoint/slides to md\", \"extract text from this pdf/deck\", \"prepare docs for NotebookLM/RAG/LLM\", \"chuyển sang markdown\", \"convert sang md\", \"chuyển file word/excel/pdf/powerpoint sang md\", \"マークダウンに変換\". SKIP: non-Windows hosts, or the user asks for the Python version or to change/test the converter code (use docs-to-md); creating or editing Office/PDF files (use the docx/xlsx/pptx/pdf skills)."
 ---
 
 # docs-to-md-exe — AI Operating Guide
 
-Converts `.docx` + `.xlsx` + `.pdf` → IR JSON → Markdown through a **bundled Windows executable** (`docs-to-md.exe` + `_internal/`). It auto-dispatches per file extension, and all three formats share one canonical IR schema on disk.
+Converts `.docx` + `.xlsx` + `.pdf` + `.pptx` → IR JSON → Markdown through a **bundled Windows executable** (`docs-to-md.exe` + `_internal/`). It auto-dispatches per file extension, and all four formats share one canonical IR schema on disk.
 
 **Paths:** commands below are relative to this skill's directory, written as `<skill-dir>` (the folder containing this `SKILL.md`). Substitute the real path, e.g. `& "<skill-dir>\docs-to-md.exe" ...` in PowerShell.
 
@@ -29,8 +29,11 @@ Windows x64 only.
 # Single PDF file → outputs\FILE.md (+ images extracted)
 & "<skill-dir>\docs-to-md.exe" "FILE.pdf"
 
-# Batch / mixed types / glob / directory (Word/PDF run in parallel)
-& "<skill-dir>\docs-to-md.exe" "*.docx" "*.xlsx" "*.pdf" -j 4
+# Single PowerPoint file → outputs\FILE.md (+ images extracted)
+& "<skill-dir>\docs-to-md.exe" "FILE.pptx"
+
+# Batch / mixed types / glob / directory (Word/PDF/PowerPoint run in parallel)
+& "<skill-dir>\docs-to-md.exe" "*.docx" "*.xlsx" "*.pdf" "*.pptx" -j 4
 
 # Also save canonical IR JSON, incremental
 & "<skill-dir>\docs-to-md.exe" "docs\" --ir --skip-existing
@@ -48,15 +51,15 @@ Output goes to `.\outputs\` relative to the current working directory unless `-o
 
 | Flag | Applies to | Default | Notes |
 |---|---|---|---|
-| `inputs` | all | required | `.docx` / `.xlsx` / `.pdf` files, directories (recursive), or glob patterns |
+| `inputs` | all | required | `.docx` / `.xlsx` / `.pdf` / `.pptx` files, directories (recursive), or glob patterns |
 | `--output, -o` | all | `outputs` | Output directory |
 | `--ir` | all | off | Save `FILE.ir.json` alongside MD |
 | `--parse-only` | all | off | Stop after IR; skip MD render |
 | `--verify` | all | off | Print structure skeleton for first input and exit |
 | `--skip-existing` | all | off | Skip outputs newer than source (incremental) |
-| `--workers, -j` | .docx/.pdf | `min(4, CPU)` | Parallel workers (Excel always sequential) |
+| `--workers, -j` | .docx/.pdf/.pptx | `min(4, CPU)` | Parallel workers (Excel always sequential) |
 | `--debug` | all | off | Parse details to stderr |
-| `--no-images` | .docx/.pdf | off | Skip inline image extraction |
+| `--no-images` | .docx/.pdf/.pptx | off | Skip inline image extraction |
 | `--shapes` | .xlsx | off | Opt-in Excel shape capture (needs Excel installed on host) |
 | `--strikethrough` | .xlsx | `remove` | `preserve` (`~~text~~`) / `remove` / `ignore` for struck-through text |
 
@@ -68,7 +71,7 @@ Exit code: `0` on success, `1` if any file failed or nothing matched.
 outputs/
 ├── FILE.md                 ← Markdown (always)
 ├── FILE.ir.json            ← Canonical IR (only with --ir or --parse-only)
-├── images/{stem}/          ← Word & PDF inline images
+├── images/{stem}/          ← Word, PDF & PowerPoint images
 └── shapes/{stem}/          ← Excel shape captures (only with --shapes + Excel)
     ├── shapes_metadata.json
     └── *.png
@@ -79,7 +82,7 @@ outputs/
 ```json
 {
   "document_id": "uuid",
-  "source": "FILE.docx | FILE.xlsx | FILE.pdf",
+  "source": "FILE.docx | FILE.xlsx | FILE.pdf | FILE.pptx",
   "metadata": {"title", "type", "version", "date", "project", "domain": [], "tags": [...]},
   "hierarchy": {"sections": [{"level", "title", "start_block", "end_block"}]},
   "blocks": [...],
@@ -91,21 +94,23 @@ outputs/
 **Block types**: `heading` (level), `paragraph` (formatting), `table` (headers + rows), `list` (items + ordered), `code` (language), `image` (image_path + caption).
 
 **Metadata:** every format writes `title`, `type`, `version`, `date`, `project`, `domain`, `tags`; Excel additionally writes `source` (file name).
-- `type`: from filename keywords (`TDD` / `FRD` / `FDD`, case-sensitive), else `Unknown` (Word) / `Excel-Design` (Excel) / `PDF` (PDF).
+- `type`: from filename keywords (`TDD` / `FRD` / `FDD`, case-sensitive), else `Unknown` (Word) / `Excel-Design` (Excel) / `PDF` (PDF) / `PowerPoint` (PowerPoint).
 - `version`: `vX.Y` in the filename, else `1.0`.
-- `tags`: `["technical-doc"]` (Word), `["technical-doc", "pdf"]` (PDF), `["excel", "design"]` (Excel).
+- `tags`: `["technical-doc"]` (Word), `["technical-doc", "pdf"]` (PDF), `["technical-doc", "pptx"]` (PowerPoint), `["excel", "design"]` (Excel).
 - `project` / `domain`: kept for schema compatibility, always empty.
 
 **Heading levels:**
 - Word: from style (Heading 1 → 1, Heading 2 → 2, Title → 1, Subtitle → 2).
 - Excel: numbering depth (`1.` → 3, `1.1` → 4, `1.1.1` → 5; sheet name → level 2; capped at 9).
 - PDF: font size relative to the page's median font size. Tables via PyMuPDF `find_tables()`. Document title from PDF metadata is prepended as h1. No OCR — scanned PDFs yield little text.
+- PowerPoint: one level-2 heading per slide (`Slide N: <title>`) under the document title (level 1). Shapes in reading order (top→bottom, left→right; groups flattened). Body/content placeholders and explicit `buChar`/`buAutoNum` paragraphs → `list` (nested levels indented); other text → `paragraph`; tables → `table`; charts → `table` (categories × series); pictures → `image` (alt text as caption); speaker notes → italic `Notes:` paragraph.
 
 **Invariants:**
 - 1 heading = 1 section. `sections[i].end_block < heading_positions[i+1]` (no overlap).
 - Word: hyperlinks rendered inline as `[text](url)`; table cell content escapes `|` → `\|` and `\n` → space; `core_properties.title` preferred over filename.
 - Excel: `wb.properties.title` / `.modified` preferred over filename / mtime. Sheet-internal types are mapped to canonical blocks (`kv-table` → `table` with `[Key, Value]` headers, `text` → `paragraph`, `mixed` → split, `diagram` → dropped).
 - PDF: metadata title preferred over filename; modDate/creationDate preferred over file mtime; image dir names are filesystem-safe.
+- PowerPoint: `core_properties.title` / `.modified` preferred over filename / mtime; image dir names are filesystem-safe. Pictures keep their original format (`.wmf` / `.emf` may not display in every Markdown viewer).
 
 ## Tuning heuristics
 
@@ -132,14 +137,14 @@ Keys: `DOC_TYPE_KEYWORDS`, `DEFAULT_TAGS`, `AL_CODE_PATTERNS` (Word code detecti
 - `_internal/` must stay next to `docs-to-md.exe`; the EXE will not run without it.
 - First launch may be slow while Windows Defender scans the binary.
 - `--shapes` needs the Microsoft Excel app (COM automation).
-- `.doc` / `.xls` legacy formats are not supported.
+- `.doc` / `.xls` / `.ppt` legacy formats are not supported.
 
 ## File map
 
 | File | Role |
 |---|---|
 | `docs-to-md.exe` | PyInstaller bootloader; runs the bundled Python runtime |
-| `_internal/` | Bundled Python 3.13 runtime + libraries (python-docx, openpyxl, PyMuPDF, Pillow, pywin32) |
+| `_internal/` | Bundled Python 3.13 runtime + libraries (python-docx, openpyxl, PyMuPDF, python-pptx, Pillow, pywin32) |
 | `README.txt` | End-user instructions (copy folder → run EXE), build info |
 | `LICENSE` | MIT license for docs-to-md code |
 | `THIRD_PARTY_NOTICES.txt` | Licenses of bundled third-party components |

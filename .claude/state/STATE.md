@@ -1,6 +1,6 @@
 # Project state
-updated: 2026-12-03
-head: 504eed5
+updated: 2026-12-08
+head: e3d8b67
 
 ## Goal & scope
 Personal Learning Base Builder: Udemy course transcripts, quizzes and attachments become clean Markdown for NotebookLM/LLMs (Python engine, `python -m engine <cmd>`, SQLite). AI extraction (vocab/knowledge) and the Claude-skill exporter were removed on purpose; do not rebuild them unprompted.
@@ -11,7 +11,9 @@ Ingestion pipeline is complete and unchanged: login, fetch, import, clean, expor
 project-state (hooks + installer + structure lint) is the active skill; the three knowledge skills (context-discipline, prompt-craft, agent-orchestration) are manual references, now deduplicated with one owner per meaning. Benchmark harness in `tests/bench/` (committed T1-T8; H1-H6 uncommitted). Hooks are wired in `.claude/settings.json`.
 
 ## In progress
-- 2026-12-03: docs-to-md and docs-to-md-exe committed on branch add-docs-to-md-skills, with the exe binaries in Git LFS (decision in DECISIONS.md). Not merged or pushed. Still open: the older user-level copies in ~/.claude/skills shadow these; AGPL vs MIT; silent excepts; same-stem overwrite.
+- 2026-12-03: docs-to-md and docs-to-md-exe committed (now on master as e3d8b67), exe binaries in Git LFS (decision in DECISIONS.md). Not pushed.
+- 2026-12-08: .pptx support added to both (tools/parse_pptx.py via python-pptx, render_word reused; exe rebuilt in a scratch venv with the same pinned versions + python-pptx 1.0.2). Verified: pytest 12 passed; exe converted 4/4 fixtures and 248/248 real files under D:/cresco/30_TieuChuanHoa. Uncommitted.
+- 2026-12-08: Trigger keywords in both descriptions (user chose: exe is the default on Windows; docs-to-md only for Python/pip, non-Windows, or changing the converter). Synced both folders to ~/.claude/skills (user-level wins over project; backup of the old copies in the session scratchpad). Re-sync there after every change. Still open: the older user-level copies in ~/.claude/skills shadow these; AGPL vs MIT; silent excepts; same-stem overwrite.
 - Integration plan reached Step 5 (final report): hard baseline passed 15/15 bare, so by the locked rule nothing is built for orchestration/prompt/context (details in DECISIONS.md).
 
 ## Next
@@ -44,4 +46,4 @@ project-state (hooks + installer + structure lint) is the active skill; the thre
 
 ## Last session
 Integration grilling settled (Q1-Q11), audit and ownership consolidation done, benchmark harness, Stage A and the hard baseline run; the locked rule says build nothing for orchestration. Left: final report to the user and their decision.
-First thing next: merge add-docs-to-md-skills into master (user's call), then decide about the user-level copies in ~/.claude/skills.
+First thing next: user reviews and commits the .pptx change, keep ~/.claude/skills copies in sync.

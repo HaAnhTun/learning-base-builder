@@ -106,10 +106,13 @@ def render_list(block: Dict[str, Any]) -> list:
     
     lines = []
     for i, item in enumerate(items):
+        # Leading spaces mark nesting (PowerPoint bullet levels).
+        text = item.lstrip(" ")
+        indent = " " * (len(item) - len(text))
         if ordered:
-            lines.append(f"{i + 1}. {item}")
+            lines.append(f"{indent}{i + 1}. {text}")
         else:
-            lines.append(f"- {item}")
+            lines.append(f"{indent}- {text}")
     
     lines.append("")
     return lines

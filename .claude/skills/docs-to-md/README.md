@@ -1,6 +1,6 @@
 # docs-to-md
 
-Convert **Word (.docx)**, **Excel (.xlsx)** and **PDF (.pdf)** documents to Markdown through one intermediate representation (IR). Optionally write the IR as JSON so other tools (search indexes, chunkers, LLM pipelines) can consume all three formats with the same schema.
+Convert **Word (.docx)**, **Excel (.xlsx)**, **PDF (.pdf)** and **PowerPoint (.pptx)** documents to Markdown through one intermediate representation (IR). Optionally write the IR as JSON so other tools (search indexes, chunkers, LLM pipelines) can consume all four formats with the same schema.
 
 Works as a **Claude Code skill**, a **command-line tool**, or a **portable Windows EXE**.
 
@@ -9,8 +9,9 @@ Works as a **Claude Code skill**, a **command-line tool**, or a **portable Windo
 ## Features
 
 - Headings, paragraphs, tables, bullet/numbered lists, code blocks, hyperlinks.
-- Inline images for Word and PDF, written to `images/<stem>/` at their original position.
+- Inline images for Word, PDF and PowerPoint, written to `images/<stem>/` at their original position.
 - Excel: section detection from numbering (`1.`, `1.1`, fullwidth `１．`), key/value tables, rich-text strikethrough handling, hidden rows/columns skipped.
+- PowerPoint: one section per slide, nested bullets, tables, chart data as tables, speaker notes.
 - Excel shapes/diagrams captured as images (opt-in, Windows + Microsoft Excel).
 - Batch conversion of files, folders and globs; parallel workers; incremental `--skip-existing`.
 - Tunable heuristics via a JSON profile, with no code changes.
@@ -64,8 +65,8 @@ docs-to-md spec.docx --verify                # print structure, no output
 | `--parse-only` | off | Write IR only, skip Markdown |
 | `--verify` | off | Print structure of the first input and exit |
 | `--skip-existing` | off | Skip files whose output is newer than the source |
-| `-j, --workers` | `min(4, CPU)` | Parallel workers for Word/PDF |
-| `--no-images` | off | Skip image extraction (Word/PDF) |
+| `-j, --workers` | `min(4, CPU)` | Parallel workers for Word/PDF/PowerPoint |
+| `--no-images` | off | Skip image extraction (Word/PDF/PowerPoint) |
 | `--shapes` | off | Capture Excel shapes via COM (Windows + Excel) |
 | `--strikethrough` | `remove` | Excel struck-through text: `preserve` / `remove` / `ignore` |
 | `--debug` | off | Verbose parse details on stderr |
@@ -76,7 +77,7 @@ docs-to-md spec.docx --verify                # print structure, no output
 outputs/
 ├── FILE.md
 ├── FILE.ir.json          (with --ir / --parse-only)
-├── images/<stem>/        (Word / PDF images)
+├── images/<stem>/        (Word / PDF / PowerPoint images)
 └── shapes/<stem>/        (Excel shapes, with --shapes)
 ```
 
@@ -131,13 +132,14 @@ pip install -e ".[test]"
 pytest
 ```
 
-Tests generate their own `.docx` / `.xlsx` / `.pdf` fixtures; no real documents are stored in the repo.
+Tests generate their own `.docx` / `.xlsx` / `.pdf` / `.pptx` fixtures; no real documents are stored in the repo.
 
 ## Limitations
 
 - PDF: no OCR (scanned PDFs yield little text); complex multi-column layouts may be read in block order.
 - Excel shape capture needs Windows, `pywin32` and an installed Microsoft Excel.
-- `.doc` / `.xls` (legacy binary formats) are not supported; save them as `.docx` / `.xlsx` first.
+- PowerPoint: SmartArt and plain drawn shapes without text are skipped; `.wmf` / `.emf` pictures are kept as-is and may not display in every Markdown viewer.
+- `.doc` / `.xls` / `.ppt` (legacy binary formats) are not supported; save them as `.docx` / `.xlsx` / `.pptx` first.
 
 ## License
 

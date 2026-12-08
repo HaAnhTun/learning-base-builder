@@ -18,6 +18,7 @@ TOOLS = ROOT / "tools"
 # analysis cannot see them.
 hiddenimports = [
     "parse_word", "render_word", "parse_excel", "render_excel", "parse_pdf",
+    "parse_pptx",
     "extract_shapes", "merge_assets", "to_canonical_ir", "log",
     "corpus_profile",
     "win32com.client",
@@ -27,6 +28,11 @@ hiddenimports += collect_submodules("docx")
 hiddenimports += collect_submodules("PIL")
 
 datas, binaries = [], []
+# python-pptx ships XML templates it loads at runtime.
+_d, _b, _h = collect_all("pptx")
+datas += _d
+binaries += _b
+hiddenimports += _h
 _d, _b, _h = collect_all("pymupdf")
 datas += _d
 binaries += _b

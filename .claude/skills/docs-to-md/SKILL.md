@@ -1,11 +1,11 @@
 ---
 name: docs-to-md
-description: Convert Word (.docx), Excel (.xlsx), and PDF (.pdf) documents to Markdown (and optionally a canonical IR JSON) via a single pipeline. Handles headings, paragraphs, tables, lists, code blocks, inline images (Word/PDF), and opt-in shape/diagram capture for Excel (Windows + Excel COM). Use when the user wants documents converted to Markdown or structured JSON.
+description: "Python-source edition of the Word (.docx) / Excel (.xlsx) / PDF (.pdf) / PowerPoint (.pptx) to Markdown converter (pip install; same IR JSON schema as docs-to-md-exe). TRIGGER only when: the host is macOS/Linux; the user explicitly wants the Python/pip version (\"docs_to_md.py\", \"bản python\", \"pip install docs-to-md\", \"chạy bằng python\"); or the user wants to change, debug, test or rebuild the converter itself (parse_word / parse_excel / parse_pdf / parse_pptx, renderers, IR schema, corpus profile DOCS_TO_MD_PROFILE, PyInstaller build of the exe). For a plain \"convert this file to markdown\" request on Windows use docs-to-md-exe instead."
 ---
 
 # docs-to-md — AI Operating Guide
 
-Single entry point for `.docx` + `.xlsx` + `.pdf` → IR JSON → Markdown. Auto-dispatches per extension. All three formats share the same canonical IR schema on disk, so any downstream tool (search index, chunker, LLM pipeline) can consume them uniformly.
+Single entry point for `.docx` + `.xlsx` + `.pdf` + `.pptx` → IR JSON → Markdown. Auto-dispatches per extension. All four formats share the same canonical IR schema on disk, so any downstream tool (search index, chunker, LLM pipeline) can consume them uniformly.
 
 **Paths:** every command below is relative to this skill's directory, written as `<skill-dir>` (the folder containing this `SKILL.md`). Substitute the real path when running, e.g. `python "<skill-dir>/tools/docs_to_md.py" ...`. If the package was installed with `pip install -e <skill-dir>`, the `docs-to-md` command is equivalent to `python <skill-dir>/tools/docs_to_md.py`.
 
@@ -14,7 +14,7 @@ Single entry point for `.docx` + `.xlsx` + `.pdf` → IR JSON → Markdown. Auto
 **Required (always):**
 ```bash
 pip install -r "<skill-dir>/requirements.txt"
-# = python-docx openpyxl pymupdf
+# = python-docx openpyxl pymupdf python-pptx
 ```
 
 **Optional (Windows shape/diagram capture for Excel, `--shapes`):**
@@ -36,8 +36,11 @@ python "<skill-dir>/tools/docs_to_md.py" "FILE.xlsx"
 # Single PDF file → outputs/FILE.md (+ images extracted)
 python "<skill-dir>/tools/docs_to_md.py" "FILE.pdf"
 
-# Batch / mixed types / glob / directory (Word/PDF run in parallel)
-python "<skill-dir>/tools/docs_to_md.py" "*.docx" "*.xlsx" "*.pdf" -j 4
+# Single PowerPoint file → outputs/FILE.md (+ images extracted)
+python "<skill-dir>/tools/docs_to_md.py" "FILE.pptx"
+
+# Batch / mixed types / glob / directory (Word/PDF/PowerPoint run in parallel)
+python "<skill-dir>/tools/docs_to_md.py" "*.docx" "*.xlsx" "*.pdf" "*.pptx" -j 4
 
 # Also save canonical IR JSON, incremental
 python "<skill-dir>/tools/docs_to_md.py" "docs/" --ir --skip-existing
@@ -55,15 +58,15 @@ Output goes to `./outputs/` relative to the current working directory unless `-o
 
 | Flag | Applies to | Default | Notes |
 |---|---|---|---|
-| `inputs` | all | required | `.docx` / `.xlsx` / `.pdf` files, directories (recursive), or glob patterns |
+| `inputs` | all | required | `.docx` / `.xlsx` / `.pdf` / `.pptx` files, directories (recursive), or glob patterns |
 | `--output, -o` | all | `outputs` | Output directory |
 | `--ir` | all | off | Save `FILE.ir.json` alongside MD |
 | `--parse-only` | all | off | Stop after IR; skip MD render |
 | `--verify` | all | off | Print structure skeleton for first input and exit |
 | `--skip-existing` | all | off | Skip outputs newer than source (incremental) |
-| `--workers, -j` | .docx/.pdf | `min(4, CPU)` | Parallel workers (Excel always sequential) |
+| `--workers, -j` | .docx/.pdf/.pptx | `min(4, CPU)` | Parallel workers (Excel always sequential) |
 | `--debug` | all | off | Parse details to stderr |
-| `--no-images` | .docx/.pdf | off | Skip inline image extraction |
+| `--no-images` | .docx/.pdf/.pptx | off | Skip inline image extraction |
 | `--shapes` | .xlsx | off | Opt-in: capture Excel shapes/diagrams via Windows COM (pywin32 + Excel). Default is text-only (fast, no COM). |
 | `--strikethrough` | .xlsx | `remove` | `preserve` (`~~text~~`) / `remove` / `ignore` for struck-through text |
 
@@ -89,18 +92,22 @@ Exit code: `0` on success, `1` if any file failed or nothing matched.
 .pdf  → parse_pdf   → IR (canonical, flat blocks[])
                        ↓
                    render_word.render_ir → FILE.md   ← reused: canonical IR
+
+.pptx → parse_pptx  → IR (canonical, flat blocks[])
+                       ↓
+                   render_word.render_ir → FILE.md   ← reused: canonical IR
 ```
 
-Word/PDF IR is already canonical/flat. Excel IR is nested in memory (used by the renderer) and flattened only when written to disk.
+Word/PDF/PowerPoint IR is already canonical/flat. Excel IR is nested in memory (used by the renderer) and flattened only when written to disk.
 
 ## Canonical IR schema (on disk)
 
-All three formats produce the same disk schema:
+All four formats produce the same disk schema:
 
 ```json
 {
   "document_id": "uuid",
-  "source": "FILE.docx | FILE.xlsx | FILE.pdf",
+  "source": "FILE.docx | FILE.xlsx | FILE.pdf | FILE.pptx",
   "metadata": {"title", "type", "version", "date", "project", "domain": [], "tags": [...]},
   "hierarchy": {"sections": [{"level", "title", "start_block", "end_block"}]},
   "blocks": [...],
@@ -112,15 +119,16 @@ All three formats produce the same disk schema:
 **Block types**: `heading` (level), `paragraph` (formatting), `table` (headers + rows), `list` (items + ordered), `code` (language), `image` (image_path + caption).
 
 **Metadata:** every format writes `title`, `type`, `version`, `date`, `project`, `domain`, `tags`; Excel additionally writes `source` (file name).
-- `type`: from filename keywords (`TDD` / `FRD` / `FDD` by default, case-sensitive), else `Unknown` (Word) / `Excel-Design` (Excel) / `PDF` (PDF).
+- `type`: from filename keywords (`TDD` / `FRD` / `FDD` by default, case-sensitive), else `Unknown` (Word) / `Excel-Design` (Excel) / `PDF` (PDF) / `PowerPoint` (PowerPoint).
 - `version`: `vX.Y` in the filename, else `1.0`.
-- `tags`: `["technical-doc"]` (Word), `["technical-doc", "pdf"]` (PDF), `["excel", "design"]` (Excel).
+- `tags`: `["technical-doc"]` (Word), `["technical-doc", "pdf"]` (PDF), `["technical-doc", "pptx"]` (PowerPoint), `["excel", "design"]` (Excel).
 - `project` / `domain`: kept for schema compatibility, always empty.
 
 **Heading levels:**
 - Word: from style (Heading 1 → 1, Heading 2 → 2, Title → 1, Subtitle → 2).
 - Excel: numbering depth (`1.` → 3, `1.1` → 4, `1.1.1` → 5; sheet name → level 2; capped at 9).
 - PDF: font size relative to the page's median font size (PyMuPDF `fitz` text blocks). Tables via `page.find_tables()`, images via `page.get_images()`. Document title from `doc.metadata['title']` is prepended as h1. No OCR — scanned PDFs yield little text.
+- PowerPoint: one level-2 heading per slide (`Slide N: <title>`) under the document title (level 1). Shapes in reading order (top→bottom, left→right; groups flattened). Body/content placeholders and explicit `buChar`/`buAutoNum` paragraphs → `list` (nested levels indented); other text → `paragraph`; tables → `table`; charts → `table` (categories × series); pictures → `image` (alt text as caption); speaker notes → italic `Notes:` paragraph.
 
 **Invariants (don't break):**
 - 1 heading = 1 section. `sections[i].end_block < heading_positions[i+1]` (no overlap).
@@ -134,6 +142,7 @@ All three formats produce the same disk schema:
   - `mixed` → split into multiple canonical blocks
   - `diagram` → dropped (real images already inserted by merge_assets)
 - PDF: `doc.metadata['title']` preferred over filename; modDate/creationDate preferred over file mtime. Image dir uses `sanitize_stem()` (filesystem-safe) so PDFs with `&` / spaces / brackets work cross-platform.
+- PowerPoint: `core_properties.title` / `.modified` preferred over filename / mtime; image dir uses `sanitize_stem()`. Pictures keep their original format (`.wmf` / `.emf` may not display in every Markdown viewer). List items carry nesting as leading spaces (2 per level), which `render_word.render_list` turns into indented Markdown. Legacy `.ppt` is not supported.
 
 ## Tuning heuristics (corpus profile)
 
@@ -155,7 +164,7 @@ Keys: `DOC_TYPE_KEYWORDS`, `DEFAULT_TAGS`, `AL_CODE_PATTERNS`, `CODE_LANGUAGE_HI
 outputs/
 ├── FILE.md                 ← Markdown (always)
 ├── FILE.ir.json            ← Canonical IR (only with --ir or --parse-only)
-├── images/{stem}/          ← Word & PDF inline images
+├── images/{stem}/          ← Word, PDF & PowerPoint images
 └── shapes/{stem}/          ← Excel shape captures (only with --shapes, if successful)
     ├── shapes_metadata.json
     └── *.png
@@ -168,9 +177,10 @@ outputs/
 python "<skill-dir>/tools/parse_word.py" "FILE.docx"
 python "<skill-dir>/tools/parse_excel.py" "FILE.xlsx"
 python "<skill-dir>/tools/parse_pdf.py" "FILE.pdf" --images-dir out/images
+python "<skill-dir>/tools/parse_pptx.py" "FILE.pptx" --images-dir out/images
 
 # Render existing IR JSON to MD on stdout
-python "<skill-dir>/tools/render_word.py" "FILE.ir.json"   # works for PDF IR too
+python "<skill-dir>/tools/render_word.py" "FILE.ir.json"   # works for PDF / PowerPoint IR too
 python "<skill-dir>/tools/render_excel.py" "FILE.ir.json"  # needs the nested (non-slim) Excel IR
 
 # Extract Excel shapes only (Windows + pywin32 + Excel)
@@ -185,7 +195,8 @@ python "<skill-dir>/tools/extract_shapes.py" "FILE.xlsx"
 | `tools/parse_word.py` | `.docx` → IR (canonical, flat) |
 | `tools/parse_excel.py` | `.xlsx` → IR (nested sheets[]) |
 | `tools/parse_pdf.py` | `.pdf` → IR (canonical, flat) via PyMuPDF (`fitz`) |
-| `tools/render_word.py` | Canonical IR → Markdown (reused for PDF too) |
+| `tools/parse_pptx.py` | `.pptx` → IR (canonical, flat) via python-pptx |
+| `tools/render_word.py` | Canonical IR → Markdown (reused for PDF and PowerPoint) |
 | `tools/render_excel.py` | Excel IR → Markdown (handles cell artifacts, kv-tables, etc.) |
 | `tools/to_canonical_ir.py` | Excel: nested → flat canonical IR for disk |
 | `tools/extract_shapes.py` | Windows COM Excel shape capture |

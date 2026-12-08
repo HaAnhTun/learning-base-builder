@@ -1,4 +1,4 @@
-"""Shared fixtures: synthetic .docx / .xlsx / .pdf files generated on the fly.
+"""Shared fixtures: synthetic .docx / .xlsx / .pdf / .pptx files generated on the fly.
 
 No real-world documents are shipped with the repo; every input is built
 here from scratch.
@@ -23,6 +23,7 @@ def samples(tmp_path_factory) -> Path:
     _make_docx(d / "Sample_FRD_v1.2.docx")
     _make_xlsx(d / "sample_design.xlsx")
     _make_pdf(d / "sample report.pdf")
+    _make_pptx(d / "Sample Deck v2.0.pptx")
     return d
 
 
@@ -81,3 +82,50 @@ def _make_pdf(path: Path) -> None:
     doc.set_metadata({"title": "Quarterly Report"})
     doc.save(str(path))
     doc.close()
+
+
+def _make_pptx(path: Path) -> None:
+    import io
+
+    from PIL import Image
+    from pptx import Presentation
+    from pptx.chart.data import CategoryChartData
+    from pptx.enum.chart import XL_CHART_TYPE
+    from pptx.util import Inches
+
+    prs = Presentation()
+    prs.core_properties.title = "Sample Deck"
+
+    s1 = prs.slides.add_slide(prs.slide_layouts[1])  # Title and Content
+    s1.shapes.title.text = "Agenda"
+    body = s1.placeholders[1].text_frame
+    body.text = "First point"
+    body.add_paragraph().text = "Second point"
+    sub = body.add_paragraph()
+    sub.text = "Nested point"
+    sub.level = 1
+    s1.notes_slide.notes_text_frame.text = "Remember to smile."
+
+    s2 = prs.slides.add_slide(prs.slide_layouts[5])  # Title Only
+    s2.shapes.title.text = "Numbers"
+    tbl = s2.shapes.add_table(2, 2, Inches(1), Inches(2), Inches(4), Inches(1)).table
+    tbl.cell(0, 0).text = "Name"
+    tbl.cell(0, 1).text = "Value"
+    tbl.cell(1, 0).text = "alpha"
+    tbl.cell(1, 1).text = "a|b"
+    box = s2.shapes.add_textbox(Inches(1), Inches(4), Inches(4), Inches(1))
+    box.text_frame.text = "Plain caption text."
+    buf = io.BytesIO()
+    Image.new("RGB", (8, 8), "red").save(buf, format="PNG")
+    buf.seek(0)
+    s2.shapes.add_picture(buf, Inches(6), Inches(2))
+
+    s3 = prs.slides.add_slide(prs.slide_layouts[5])
+    s3.shapes.title.text = "Trend"
+    data = CategoryChartData()
+    data.categories = ["Q1", "Q2"]
+    data.add_series("Sales", (10, 20))
+    s3.shapes.add_chart(
+        XL_CHART_TYPE.COLUMN_CLUSTERED, Inches(1), Inches(2), Inches(6), Inches(4), data
+    )
+    prs.save(str(path))

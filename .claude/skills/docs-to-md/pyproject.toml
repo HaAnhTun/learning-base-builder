@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "docs-to-md"
 version = "1.0.0"
-description = "Convert Word (.docx), Excel (.xlsx) and PDF (.pdf) documents to Markdown via a single IR pipeline. Also usable as a Claude Code skill."
+description = "Convert Word (.docx), Excel (.xlsx), PDF (.pdf) and PowerPoint (.pptx) documents to Markdown via a single IR pipeline. Also usable as a Claude Code skill."
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.9"
@@ -15,6 +15,7 @@ dependencies = [
     # PyMuPDF 2.x pulls in ML layout deps (onnxruntime, numpy, pymupdf4llm);
     # the parser only needs the classic fitz API.
     "pymupdf>=1.24,<2",
+    "python-pptx>=1.0",
 ]
 
 [project.optional-dependencies]

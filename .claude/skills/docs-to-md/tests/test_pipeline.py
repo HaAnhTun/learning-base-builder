@@ -1,4 +1,4 @@
-"""Smoke tests for the docs-to-md pipeline (Word / Excel / PDF + CLI)."""
+"""Smoke tests for the docs-to-md pipeline (Word / Excel / PDF / PowerPoint + CLI)."""
 
 from __future__ import annotations
 
@@ -92,6 +92,39 @@ def test_pdf(samples: Path, tmp_path: Path) -> None:
     assert "Revenue grew steadily" in md
 
 
+def test_pptx(samples: Path, tmp_path: Path) -> None:
+    from parse_pptx import parse_pptx
+    from render_word import render_ir
+
+    ir = parse_pptx(samples / "Sample Deck v2.0.pptx", images_dir=tmp_path / "img")
+    meta = ir["metadata"]
+    assert meta["title"] == "Sample Deck"
+    assert meta["type"] == "PowerPoint"
+    assert meta["version"] == "2.0"
+    assert "pptx" in meta["tags"]
+    _assert_neutral_metadata(meta)
+    _sections_ok(ir)
+
+    types = {b["type"] for b in ir["blocks"]}
+    assert {"heading", "paragraph", "table", "list", "image"} <= types
+    imgs = [b for b in ir["blocks"] if b["type"] == "image"]
+    assert len(imgs) == 1
+    assert (tmp_path / "img" / Path(imgs[0]["image_path"]).name).is_file()
+
+    md = render_ir(ir)
+    assert "# Sample Deck" in md
+    assert "## Slide 1: Agenda" in md
+    assert "- First point\n- Second point\n  - Nested point" in md
+    assert "Remember to smile." in md
+    assert "a\\|b" in md
+    assert "Plain caption text." in md
+    assert "Q1" in md and "Sales" in md and "20" in md
+
+    # Without images_dir no image files and no image blocks.
+    ir2 = parse_pptx(samples / "Sample Deck v2.0.pptx")
+    assert not any(b["type"] == "image" for b in ir2["blocks"])
+
+
 def test_cli_batch(samples: Path, tmp_path: Path) -> None:
     out = tmp_path / "out"
     r = subprocess.run(
@@ -99,7 +132,7 @@ def test_cli_batch(samples: Path, tmp_path: Path) -> None:
         capture_output=True, text=True, encoding="utf-8",
     )
     assert r.returncode == 0, r.stderr
-    for stem in ("Sample_FRD_v1.2", "sample_design", "sample report"):
+    for stem in ("Sample_FRD_v1.2", "sample_design", "sample report", "Sample Deck v2.0"):
         assert (out / f"{stem}.md").is_file()
         ir = json.loads((out / f"{stem}.ir.json").read_text(encoding="utf-8"))
         assert ir["blocks"]
@@ -110,7 +143,7 @@ def test_cli_batch(samples: Path, tmp_path: Path) -> None:
         [sys.executable, str(CLI), str(samples), "-o", str(out), "--skip-existing"],
         capture_output=True, text=True, encoding="utf-8",
     )
-    assert "converted=0" in r2.stdout and "skipped=3" in r2.stdout
+    assert "converted=0" in r2.stdout and "skipped=4" in r2.stdout
 
 
 def test_cli_no_match(tmp_path: Path) -> None:
@@ -119,7 +152,7 @@ def test_cli_no_match(tmp_path: Path) -> None:
         capture_output=True, text=True, encoding="utf-8",
     )
     assert r.returncode == 1
-    assert ".pdf" in r.stderr
+    assert ".pdf" in r.stderr and ".pptx" in r.stderr
 
 
 def test_profile_override(samples: Path, tmp_path: Path) -> None:

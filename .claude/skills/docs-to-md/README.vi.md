@@ -1,6 +1,6 @@
 # docs-to-md
 
-Chuyển tài liệu **Word (.docx)**, **Excel (.xlsx)** và **PDF (.pdf)** sang Markdown thông qua một dạng biểu diễn trung gian (IR) chung. Có thể xuất IR ra JSON để các công cụ khác (search index, chunker, pipeline LLM) dùng chung một schema cho cả ba định dạng.
+Chuyển tài liệu **Word (.docx)**, **Excel (.xlsx)**, **PDF (.pdf)** và **PowerPoint (.pptx)** sang Markdown thông qua một dạng biểu diễn trung gian (IR) chung. Có thể xuất IR ra JSON để các công cụ khác (search index, chunker, pipeline LLM) dùng chung một schema cho cả bốn định dạng.
 
 Dùng được theo ba cách: **skill cho Claude Code**, **công cụ dòng lệnh (CLI)**, hoặc **file EXE Windows chạy độc lập**.
 
@@ -9,12 +9,13 @@ Dùng được theo ba cách: **skill cho Claude Code**, **công cụ dòng lệ
 ## Tính năng
 
 - Heading, đoạn văn, bảng, danh sách, khối code, hyperlink.
-- Ảnh trong Word/PDF được trích ra `images/<stem>/` và chèn đúng vị trí gốc.
+- Ảnh trong Word/PDF/PowerPoint được trích ra `images/<stem>/` và chèn đúng vị trí gốc.
 - Excel:
   - Nhận diện mục theo đánh số (`1.`, `1.1`, `１．` full-width).
   - Nhận diện bảng key/value.
   - Xử lý chữ gạch ngang.
   - Bỏ qua dòng/cột ẩn.
+- PowerPoint: mỗi slide một mục, giữ bullet lồng nhau, bảng, dữ liệu biểu đồ (thành bảng), ghi chú của người thuyết trình.
 - Chụp shape/sơ đồ trong Excel thành ảnh (tùy chọn, cần Windows và Microsoft Excel).
 - Chuyển hàng loạt theo file, thư mục hoặc glob. Chạy song song. Chế độ `--skip-existing` chỉ xử lý file đã thay đổi.
 - Chỉnh heuristic bằng file profile JSON, không cần sửa code.
@@ -66,8 +67,8 @@ docs-to-md spec.docx --verify                # in cấu trúc, không ghi file
 | `--parse-only` | tắt | Chỉ ghi IR, không render Markdown |
 | `--verify` | tắt | In cấu trúc của file đầu tiên rồi thoát |
 | `--skip-existing` | tắt | Bỏ qua file có output mới hơn file nguồn |
-| `-j, --workers` | `min(4, CPU)` | Số luồng song song cho Word/PDF |
-| `--no-images` | tắt | Không trích ảnh (Word/PDF) |
+| `-j, --workers` | `min(4, CPU)` | Số luồng song song cho Word/PDF/PowerPoint |
+| `--no-images` | tắt | Không trích ảnh (Word/PDF/PowerPoint) |
 | `--shapes` | tắt | Chụp shape Excel qua COM (Windows + Excel) |
 | `--strikethrough` | `remove` | Chữ gạch ngang trong Excel: `preserve` / `remove` / `ignore` |
 | `--debug` | tắt | In chi tiết quá trình parse ra stderr |
@@ -78,7 +79,7 @@ docs-to-md spec.docx --verify                # in cấu trúc, không ghi file
 outputs/
 ├── FILE.md
 ├── FILE.ir.json          (khi có --ir / --parse-only)
-├── images/<stem>/        (ảnh Word / PDF)
+├── images/<stem>/        (ảnh Word / PDF / PowerPoint)
 └── shapes/<stem>/        (shape Excel, khi có --shapes)
 ```
 
@@ -116,7 +117,7 @@ pip install -e ".[test]"
 pytest
 ```
 
-Test tự sinh file `.docx` / `.xlsx` / `.pdf`, nên repo không chứa tài liệu thật nào.
+Test tự sinh file `.docx` / `.xlsx` / `.pdf` / `.pptx`, nên repo không chứa tài liệu thật nào.
 
 ## Giới hạn
 
@@ -124,7 +125,8 @@ Test tự sinh file `.docx` / `.xlsx` / `.pdf`, nên repo không chứa tài li�
   - Không có OCR, nên PDF scan gần như không lấy được chữ.
   - Layout nhiều cột phức tạp được đọc theo thứ tự block.
 - Chụp shape Excel cần Windows, `pywin32` và Microsoft Excel.
-- Không hỗ trợ `.doc` / `.xls` đời cũ. Hãy lưu lại thành `.docx` / `.xlsx` trước.
+- PowerPoint: bỏ qua SmartArt và shape vẽ không có chữ; ảnh `.wmf` / `.emf` giữ nguyên định dạng, có thể không hiển thị ở mọi trình xem Markdown.
+- Không hỗ trợ `.doc` / `.xls` / `.ppt` đời cũ. Hãy lưu lại thành `.docx` / `.xlsx` / `.pptx` trước.
 
 ## Giấy phép
 

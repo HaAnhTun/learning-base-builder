@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
 """
-Unified entry: .docx + .xlsx + .pdf → IR JSON + Markdown.
+Unified entry: .docx + .xlsx + .pdf + .pptx → IR JSON + Markdown.
 
 Dispatches per file extension to the appropriate parser/renderer:
   .docx → parse_word + render_word
   .xlsx → parse_excel (+ optional shape extraction + merge_assets)
           + render_excel + to_canonical_ir (slim canonical IR on disk)
   .pdf  → parse_pdf + render_word (canonical IR is shared with Word)
+  .pptx → parse_pptx + render_word (canonical IR is shared with Word)
 
 Supports mixed inputs (files / dirs / globs), parallel conversion for
-Word / PDF, and incremental skip on output mtime.
+Word / PDF / PowerPoint, and incremental skip on output mtime.
 """
 
 from __future__ import annotations
@@ -30,7 +31,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 # the batch and vice-versa.
 
 
-SUPPORTED_EXTS = {".docx", ".xlsx", ".pdf"}
+SUPPORTED_EXTS = {".docx", ".xlsx", ".pdf", ".pptx"}
 
 
 @dataclass
@@ -44,7 +45,7 @@ class ConversionResult:
 
 
 def expand_inputs(patterns: Sequence[str]) -> List[Path]:
-    """Resolve files / directories / globs into unique .docx / .xlsx / .pdf paths."""
+    """Resolve files / directories / globs into unique supported document paths."""
     seen: dict[Path, None] = {}
     for pattern in patterns:
         p = Path(pattern)
@@ -169,13 +170,24 @@ def convert_excel(
         return ConversionResult(src, md_path, "failed", str(e))
 
 
-def convert_pdf(
-    src: Path, outputs_dir: Path, *,
+def convert_pdf(src: Path, outputs_dir: Path, **kw) -> ConversionResult:
+    from parse_pdf import parse_pdf
+    return _convert_flat(src, outputs_dir, parse_pdf, **kw)
+
+
+def convert_pptx(src: Path, outputs_dir: Path, **kw) -> ConversionResult:
+    from parse_pptx import parse_pptx
+    return _convert_flat(src, outputs_dir, parse_pptx, **kw)
+
+
+def _convert_flat(
+    src: Path, outputs_dir: Path, parse_fn, *,
     no_images: bool, save_ir: bool, parse_only: bool,
     skip_existing: bool, debug: bool,
 ) -> ConversionResult:
-    from parse_pdf import parse_pdf, sanitize_stem
-    from render_word import render_ir as render_pdf_ir  # IR is canonical → reuse
+    """PDF / PowerPoint: parser emits canonical IR, rendered by render_word."""
+    from parse_pdf import sanitize_stem
+    from render_word import render_ir  # IR is canonical → reuse
 
     stem = src.stem
     ir_path = outputs_dir / f"{stem}.ir.json"
@@ -186,13 +198,13 @@ def convert_pdf(
 
     try:
         outputs_dir.mkdir(parents=True, exist_ok=True)
-        # Use a filesystem-safe stem for the images dir so PDFs whose
+        # Use a filesystem-safe stem for the images dir so files whose
         # names contain spaces / `&` / brackets produce portable paths.
         images_dir = (
             None if no_images
             else outputs_dir / "images" / sanitize_stem(stem)
         )
-        ir = parse_pdf(src, images_dir=images_dir, debug=debug)
+        ir = parse_fn(src, images_dir=images_dir, debug=debug)
         n_imgs = sum(1 for b in ir.get("blocks", []) if b.get("type") == "image")
 
         if save_ir or parse_only:
@@ -205,7 +217,7 @@ def convert_pdf(
                 len(ir.get("blocks", [])), n_imgs,
             )
 
-        md = render_pdf_ir(ir)
+        md = render_ir(ir)
         md_path.write_text(md, encoding="utf-8")
         return ConversionResult(
             src, md_path, "converted", f"MD -> {md_path}",
@@ -235,8 +247,9 @@ def convert_one(src: Path, outputs_dir: Path, opts: dict) -> ConversionResult:
             skip_existing=opts["skip_existing"],
             strikethrough=opts["strikethrough"],
         )
-    if ext == ".pdf":
-        return convert_pdf(
+    if ext in (".pdf", ".pptx"):
+        convert = convert_pdf if ext == ".pdf" else convert_pptx
+        return convert(
             src, outputs_dir,
             no_images=opts["no_images"],
             save_ir=opts["save_ir"],
@@ -299,11 +312,11 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             pass
 
     parser = argparse.ArgumentParser(
-        description="Convert Word / Excel / PDF documents to Markdown via IR pipeline."
+        description="Convert Word / Excel / PDF / PowerPoint documents to Markdown via IR pipeline."
     )
     parser.add_argument(
         "inputs", nargs="+",
-        help="One or more .docx / .xlsx / .pdf files, directories, or glob patterns.",
+        help="One or more .docx / .xlsx / .pdf / .pptx files, directories, or glob patterns.",
     )
     parser.add_argument(
         "--output", "-o", type=Path, default=Path("outputs"),
@@ -316,7 +329,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument("--verify", action="store_true",
                         help="Print IR structure skeleton for first input and exit.")
     parser.add_argument("--no-images", action="store_true",
-                        help="(.docx/.pdf) Skip image extraction.")
+                        help="(.docx/.pdf/.pptx) Skip image extraction.")
     parser.add_argument(
         "--shapes", action="store_true",
         help="(.xlsx) Opt-in: capture shapes/diagrams via Windows COM "
@@ -333,13 +346,13 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                         help="Print parse details to stderr.")
     parser.add_argument(
         "--workers", "-j", type=int, default=min(4, os.cpu_count() or 1),
-        help="Parallel workers for .docx / .pdf (Excel always sequential).",
+        help="Parallel workers for .docx / .pdf / .pptx (Excel always sequential).",
     )
 
     args = parser.parse_args(argv)
     sources = expand_inputs(args.inputs)
     if not sources:
-        print("No supported files matched (.docx / .xlsx / .pdf).", file=sys.stderr)
+        print("No supported files matched (.docx / .xlsx / .pdf / .pptx).", file=sys.stderr)
         return 1
 
     if args.verify:
@@ -351,6 +364,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         elif ext == ".pdf":
             from parse_pdf import parse_pdf
             ir = parse_pdf(src, debug=args.debug)
+        elif ext == ".pptx":
+            from parse_pptx import parse_pptx
+            ir = parse_pptx(src, debug=args.debug)
         else:
             from parse_excel import parse_excel
             ir = parse_excel(str(src), debug=args.debug,
