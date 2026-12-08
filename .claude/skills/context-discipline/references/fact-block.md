@@ -2,7 +2,7 @@
 
 The in-session working copy; STATE.md and DECISIONS.md (cross-session) belong to `.claude/skills/project-state/SKILL.md`; open it when promoting a fact to a state file. Secret rule for a block, owned here: never write a secret value (token, password, key) into it; record where it lives (variable name, file path). Placement and use: SKILL.md step 4.
 
-## What to capture [CCAR 16]
+## What to capture
 
 Capture in explicit categories, since "extract the important facts" leaves the choice to the model:
 
@@ -30,12 +30,12 @@ decisions: <decision> because <reason>
 
 - Mutable facts: the newer value replaces the old.
 - Facts whose history matters: append, keep both.
-- On a changed value, record old and new, then apply the two rules above; ask the user when the change is significant (a budget, a security threshold). [CCAR 16]
+- On a changed value, record old and new, then apply the two rules above; ask the user when the change is significant (a budget, a security threshold).
 - Re-check high-stakes values against the source message to catch a fact captured wrongly.
 
 ## Size
 
-- At most 30 lines and 5 entries per category, both defaults [practice]; prioritise inside the cap.
+- At most 30 lines and 5 entries per category, both defaults; prioritise inside the cap.
 - Age out entries nothing has referenced since the last milestone.
 - Merge entries about one entity under one key.
 - Tier it: permanent (session goal) versus ephemeral (prunable freely).

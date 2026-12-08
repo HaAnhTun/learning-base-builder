@@ -12,8 +12,14 @@ Per slide:
   - charts → `table` (categories x series values)
   - pictures → `image` (written to images_dir when given)
   - speaker notes → `paragraph` prefixed "Notes:"
-Shapes are ordered top-to-bottom, then left-to-right; groups are flattened.
-Legacy .ppt is not supported.
+Reading order: recursive XY-cut over shapes that carry content, splitting
+into columns first, then into rows (a timeline reads label → description
+per column); groups are ordered inside their own box. A slide without a
+title placeholder takes its first top-third text shape as title. Footers
+are dropped: footer / slide-number / date placeholders, and short text in
+the bottom band that is the slide number or repeats on half the slides.
+Generator default titles ("PptxGenJS Presentation"…) fall back to the
+filename. Legacy .ppt is not supported.
 """
 
 from __future__ import annotations
@@ -23,7 +29,8 @@ import sys
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from collections import Counter
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 try:
     from pptx import Presentation
@@ -41,6 +48,16 @@ from parse_pdf import _build_hierarchy, sanitize_stem  # noqa: E402
 _VERSION_RE = re.compile(r"v(\d+\.\d+)")
 _A_NS = "{http://schemas.openxmlformats.org/drawingml/2006/main}"
 _BULLET_PLACEHOLDERS = {PP_PLACEHOLDER.BODY, PP_PLACEHOLDER.OBJECT}
+_FOOTER_PLACEHOLDERS = {PP_PLACEHOLDER.FOOTER, PP_PLACEHOLDER.SLIDE_NUMBER, PP_PLACEHOLDER.DATE}
+# Titles that presentation generators write by default; not a real title.
+_GENERATOR_TITLE_RE = re.compile(
+    r"^(pptxgenjs presentation|powerpoint presentation|presentation\d*|untitled.*)$",
+    re.IGNORECASE,
+)
+_FOOTER_BAND = 0.85     # bottom 15% of the slide height
+_FOOTER_MAX_CHARS = 40
+_TITLE_BAND = 1 / 3     # an inferred title must start in the top third
+_TITLE_MAX_CHARS = 150
 
 
 def _build_metadata(prs, pptx_path: Path) -> Dict[str, Any]:
@@ -48,7 +65,9 @@ def _build_metadata(prs, pptx_path: Path) -> Dict[str, Any]:
     filename = pptx_path.stem
     m = _VERSION_RE.search(filename)
     props = prs.core_properties
-    title = (props.title or "").strip() or filename.replace("_", " ")
+    title = (props.title or "").strip()
+    if not title or _GENERATOR_TITLE_RE.match(title):
+        title = filename.replace("_", " ")
     modified = props.modified or props.created
     date_iso = (
         modified.isoformat() if modified
@@ -65,15 +84,118 @@ def _build_metadata(prs, pptx_path: Path) -> Dict[str, Any]:
     }
 
 
-def _reading_order(shapes) -> List[Any]:
-    """Flatten groups and sort top-to-bottom, then left-to-right."""
-    flat: List[Any] = []
-    for shp in shapes:
-        if shp.shape_type == MSO_SHAPE_TYPE.GROUP:
-            flat.extend(_reading_order(shp.shapes))
+Box = Tuple[int, int, int, int]  # left, top, right, bottom (EMU)
+
+
+def _has_content(shp) -> bool:
+    if shp.shape_type == MSO_SHAPE_TYPE.GROUP:
+        return any(_has_content(c) for c in shp.shapes)
+    if getattr(shp, "has_table", False) and shp.has_table:
+        return True
+    if getattr(shp, "has_chart", False) and shp.has_chart:
+        return True
+    if hasattr(shp, "image"):
+        return True
+    return shp.has_text_frame and bool(shp.text_frame.text.strip())
+
+
+def _box(shp) -> Box:
+    left, top = shp.left or 0, shp.top or 0
+    height = shp.height or 0
+    if getattr(shp, "has_table", False) and shp.has_table:
+        # Generators often store a frame shorter than the rows it holds.
+        height = max(height, sum(r.height or 0 for r in shp.table.rows))
+    return (left, top, left + (shp.width or 0), top + height)
+
+
+def _split(items: List[Tuple[Box, Any]], lo: int, hi: int) -> List[List[Tuple[Box, Any]]]:
+    """Split where the projection on one axis has a gap (lo/hi: box indices)."""
+    items = sorted(items, key=lambda it: it[0][lo])
+    groups = [[items[0]]]
+    edge = items[0][0][hi]
+    for it in items[1:]:
+        if it[0][lo] >= edge:
+            groups.append([it])
         else:
-            flat.append(shp)
-    return sorted(flat, key=lambda s: (s.top or 0, s.left or 0))
+            groups[-1].append(it)
+        edge = max(edge, it[0][hi])
+    return groups
+
+
+def _xy_cut(items: List[Tuple[Box, Any]]) -> List[Tuple[Box, Any]]:
+    """Recursive XY-cut: columns first, then rows, else top-left order."""
+    if len(items) <= 1:
+        return items
+    columns = _split(items, 0, 2)
+    if len(columns) > 1:
+        return [it for g in columns for it in _xy_cut(g)]
+    rows = _split(items, 1, 3)
+    if len(rows) > 1:
+        # Adjacent multi-column rows that still split into columns together
+        # form one block (label row + description row of a timeline).
+        merged = [rows[0]]
+        for row in rows[1:]:
+            prev = merged[-1]
+            if (len(_split(prev, 0, 2)) > 1 and len(_split(row, 0, 2)) > 1
+                    and len(_split(prev + row, 0, 2)) > 1):
+                merged[-1] = prev + row
+            else:
+                merged.append(row)
+        # Never a single group here: had every row merged, the column split
+        # above would already have succeeded.
+        return [it for g in merged for it in _xy_cut(g)]
+    return sorted(items, key=lambda it: (it[0][1], it[0][0]))
+
+
+def _reading_order(shapes) -> List[Any]:
+    """Shapes with content in reading order; groups are ordered inside their own box."""
+    items = [(_box(s), s) for s in shapes if _has_content(s)]
+    out: List[Any] = []
+    for _, shp in _xy_cut(items):
+        if shp.shape_type == MSO_SHAPE_TYPE.GROUP:
+            out.extend(_reading_order(shp.shapes))
+        else:
+            out.append(shp)
+    return out
+
+
+def _bottom_text(shp, slide_height: int) -> Optional[str]:
+    """Short text of a top-level shape in the footer band, else None."""
+    if not shp.has_text_frame or (shp.top or 0) < slide_height * _FOOTER_BAND:
+        return None
+    text = " ".join(shp.text_frame.text.split())
+    return text if 0 < len(text) <= _FOOTER_MAX_CHARS else None
+
+
+def _repeated_footers(prs) -> Set[str]:
+    """Bottom-band texts that repeat on at least half the slides (and twice)."""
+    counts: Counter = Counter()
+    for slide in prs.slides:
+        counts.update({t for t in (_bottom_text(s, prs.slide_height) for s in slide.shapes) if t})
+    n = len(prs.slides)
+    return {t for t, c in counts.items() if c >= 2 and c * 2 >= n}
+
+
+def _is_footer(shp, slide_num: int, slide_height: int, footers: Set[str]) -> bool:
+    if shp.is_placeholder and shp.placeholder_format.type in _FOOTER_PLACEHOLDERS:
+        return True
+    text = _bottom_text(shp, slide_height)
+    return text is not None and (text == str(slide_num) or text in footers)
+
+
+def _inferred_title(shp, slide_height: int) -> str:
+    """Text of a shape usable as the slide title, else ''."""
+    parent = shp._element.getparent()
+    in_group = parent is None or not parent.tag.endswith("}spTree")  # coords are group-local
+    if in_group or not shp.has_text_frame:
+        return ""
+    if getattr(shp, "has_table", False) and shp.has_table:
+        return ""
+    if (shp.top or 0) > slide_height * _TITLE_BAND:
+        return ""
+    paras = [t for t in (" ".join(p.text.split()) for p in shp.text_frame.paragraphs) if t]
+    title = " ".join(paras)
+    return title if 0 < len(paras) <= 2 and len(title) <= _TITLE_MAX_CHARS else ""
 
 
 def _paragraph_text(p) -> str:
@@ -179,15 +301,25 @@ def _picture_block(
 
 def _slide_blocks(
     slide, slide_num: int, images_dir: Optional[Path], stem: str,
+    slide_height: int, footers: Set[str],
 ) -> List[Dict[str, Any]]:
+    # Shapes are matched by XML element, never by shape_id: generators such
+    # as PptxGenJS write duplicate ids (a page number and a table, say).
+    kept = [s for s in slide.shapes if not _is_footer(s, slide_num, slide_height, footers)]
+    ordered = _reading_order(kept)
+
     title_shape = slide.shapes.title
     title = " ".join(title_shape.text.split()) if title_shape is not None else ""
+    if title_shape is None and ordered:
+        title = _inferred_title(ordered[0], slide_height)
+        if title:
+            title_shape = ordered[0]
     heading = f"Slide {slide_num}: {title}" if title else f"Slide {slide_num}"
     blocks: List[Dict[str, Any]] = [{"type": "heading", "level": 2, "content": heading}]
 
     n_img = 0
-    for shp in _reading_order(slide.shapes):
-        if title_shape is not None and shp.shape_id == title_shape.shape_id:
+    for shp in ordered:
+        if title_shape is not None and shp._element is title_shape._element:
             continue
         if getattr(shp, "has_table", False) and shp.has_table:
             tb = _table_block(shp.table)
@@ -234,8 +366,9 @@ def parse_pptx(
     blocks: List[Dict[str, Any]] = [
         {"type": "heading", "level": 1, "content": metadata["title"]}
     ]
+    footers = _repeated_footers(prs)
     for n, slide in enumerate(prs.slides, start=1):
-        blocks.extend(_slide_blocks(slide, n, images_dir, stem))
+        blocks.extend(_slide_blocks(slide, n, images_dir, stem, prs.slide_height, footers))
 
     ir: Dict[str, Any] = {
         "document_id": str(uuid.uuid4()),

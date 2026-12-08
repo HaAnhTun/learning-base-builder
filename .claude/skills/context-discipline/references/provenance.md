@@ -1,6 +1,6 @@
 # Provenance and conflicting sources
 
-## Claim-to-source record [CCAR 19]
+## Claim-to-source record
 
 Each claim keeps:
 
@@ -10,17 +10,17 @@ Each claim keeps:
 
 Place the pointer next to the claim. A closing source list says which sources exist, not which sentence came from which; accept it only for low-stakes output where review time is short.
 
-## Labeling inputs [CCAR 13]
+## Labeling inputs
 
 - Markup, source id, an index per document, and naming a document ("document 2") when only some should inform the answer, since vague references cause output bleed: step 3 of Write a prompt in `.claude/skills/prompt-craft/SKILL.md`; open it when assembling several documents.
 
 ## Verify
 
-- Check a risk-weighted sample of claims against their pointers; follow the pointer, read the passage, judge whether it supports the claim. [CCAR 19]
+- Check a risk-weighted sample of claims against their pointers; follow the pointer, read the passage, judge whether it supports the claim.
 - For high-stakes output, check every citation before finalising. A fabricated citation has a plausible title, author and date; the document either does not support the claim or does not exist.
-- A self-reported confidence is the model's opinion. Trust it only after comparing it with known correct answers; re-check after a prompt or model change. [CCAR 19]
+- A self-reported confidence is the model's opinion. Trust it only after comparing it with known correct answers; re-check after a prompt or model change.
 
-## Conflicts [CCAR 19]
+## Conflicts
 
 1. **Detect before synthesising**: find passages on the same topic, then test whether one contradicts the other.
 2. **Annotate**: "Source A says the policy changed in 2022; Source B says 2019; unresolved." Averaging two claims into a vague middle, or silently picking one, hides the choice from the reader.

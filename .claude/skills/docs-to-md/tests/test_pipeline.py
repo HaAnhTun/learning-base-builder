@@ -125,6 +125,57 @@ def test_pptx(samples: Path, tmp_path: Path) -> None:
     assert not any(b["type"] == "image" for b in ir2["blocks"])
 
 
+def test_pptx_layout(tmp_path: Path) -> None:
+    """Generator title, title-less slides, footers and column layouts."""
+    from pptx import Presentation
+    from pptx.util import Inches
+    from parse_pptx import parse_pptx
+    from render_word import render_ir
+
+    prs = Presentation()
+    prs.core_properties.title = "PptxGenJS Presentation"
+
+    def box(slide, x, y, w, h, text):
+        slide.shapes.add_textbox(Inches(x), Inches(y), Inches(w), Inches(h)).text_frame.text = text
+
+    for n in (1, 2, 3):
+        s = prs.slides.add_slide(prs.slide_layouts[6])  # Blank: no title placeholder
+        box(s, 0.5, 0.2, 8, 0.6, f"Topic {n}")
+        box(s, 0.5, 1.0, 8, 0.5, f"Lead text {n}")
+        box(s, 8.5, 6.9, 1, 0.4, str(n))        # page number
+        box(s, 6.5, 6.9, 1.5, 0.4, "Internal")  # repeated footer
+    s2 = prs.slides[1]
+    # Two-column timeline: labels on one row, descriptions on the next.
+    box(s2, 0.5, 3.0, 4, 0.5, "Week 1")
+    box(s2, 0.5, 3.6, 4, 0.8, "Send questions")
+    box(s2, 5.0, 3.0, 4, 0.5, "Week 2")
+    box(s2, 5.0, 3.6, 4, 0.8, "Submit numbers")
+    box(prs.slides[2], 0.5, 6.9, 4, 0.4, "Footnote once")
+    # PptxGenJS writes duplicate shape ids: the table shares the page number's id.
+    s1 = prs.slides[0]
+    page_no = next(s for s in s1.shapes if s.has_text_frame and s.text_frame.text == "1")
+    tbl = s1.shapes.add_table(2, 2, Inches(0.5), Inches(2), Inches(8), Inches(1))
+    tbl.table.cell(0, 0).text = "Plan"
+    tbl.table.cell(1, 0).text = "Ume"
+    tbl._element.nvGraphicFramePr.cNvPr.id = page_no.shape_id
+    src = tmp_path / "deck layout.pptx"
+    prs.save(str(src))
+
+    ir = parse_pptx(src)
+    assert ir["metadata"]["title"] == "deck layout"
+    _sections_ok(ir)
+    md = render_ir(ir)
+    assert "## Slide 1: Topic 1" in md and "## Slide 3: Topic 3" in md
+    assert "Lead text 1" in md
+    assert "Internal" not in md
+    lines = md.splitlines()
+    assert not any(l.strip() in {"1", "2", "3"} for l in lines)
+    assert "Footnote once" in md
+    assert "| Plan |" in md and "| Ume |" in md
+    order = [lines.index(t) for t in ("Week 1", "Send questions", "Week 2", "Submit numbers")]
+    assert order == sorted(order)
+
+
 def test_cli_batch(samples: Path, tmp_path: Path) -> None:
     out = tmp_path / "out"
     r = subprocess.run(

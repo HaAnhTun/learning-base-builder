@@ -8,13 +8,13 @@ Brief template and prompt wording: open `.claude/skills/prompt-craft/SKILL.md` (
 - Stop condition: when to return what it has instead of searching on.
 - Pass the facts that bear on the question from the fact block and nothing more; what the subagent inherits depends on the spawn mode (SKILL.md step 3.1).
 
-## Return contract [CCAR 18]
+## Return contract
 
 - Default shape: file path, line number, brief summary, plus the status and error fields of the handback contract in `.claude/skills/agent-orchestration/SKILL.md` section 3 (open it when writing the brief). Enough to act on, nothing the parent did not ask for.
 - Fill the template's length bound with a small fixed shape; an uncapped answer carries the verbosity back into the parent.
-- Findings the parent will cite later carry a stable source id (document id, URL, commit id, or `path@<sha>:line`), so provenance survives the hand-off. [CCAR 19]
+- Findings the parent will cite later carry a stable source id (document id, URL, commit id, or `path@<sha>:line`), so provenance survives the hand-off.
 
-## Failure modes, all caused by an under-specified brief [CCAR 18]
+## Failure modes, all caused by an under-specified brief
 
 | Failure | Cause | Fix in the brief |
 | --- | --- | --- |

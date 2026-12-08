@@ -1,6 +1,6 @@
 # Project state
 updated: 2026-12-08
-head: e3d8b67
+head: cf7a3e3
 
 ## Goal & scope
 Personal Learning Base Builder: Udemy course transcripts, quizzes and attachments become clean Markdown for NotebookLM/LLMs (Python engine, `python -m engine <cmd>`, SQLite). AI extraction (vocab/knowledge) and the Claude-skill exporter were removed on purpose; do not rebuild them unprompted.
@@ -11,9 +11,8 @@ Ingestion pipeline is complete and unchanged: login, fetch, import, clean, expor
 project-state (hooks + installer + structure lint) is the active skill; the three knowledge skills (context-discipline, prompt-craft, agent-orchestration) are manual references, now deduplicated with one owner per meaning. Benchmark harness in `tests/bench/` (committed T1-T8; H1-H6 uncommitted). Hooks are wired in `.claude/settings.json`.
 
 ## In progress
-- 2026-12-03: docs-to-md and docs-to-md-exe committed (now on master as e3d8b67), exe binaries in Git LFS (decision in DECISIONS.md). Not pushed.
-- 2026-12-08: .pptx support added to both (tools/parse_pptx.py via python-pptx, render_word reused; exe rebuilt in a scratch venv with the same pinned versions + python-pptx 1.0.2). Verified: pytest 12 passed; exe converted 4/4 fixtures and 248/248 real files under D:/cresco/30_TieuChuanHoa. Uncommitted.
-- 2026-12-08: Trigger keywords in both descriptions (user chose: exe is the default on Windows; docs-to-md only for Python/pip, non-Windows, or changing the converter). Synced both folders to ~/.claude/skills (user-level wins over project; backup of the old copies in the session scratchpad). Re-sync there after every change. Still open: the older user-level copies in ~/.claude/skills shadow these; AGPL vs MIT; silent excepts; same-stem overwrite.
+- docs-to-md / docs-to-md-exe: .pptx support and trigger keywords committed as cf7a3e3 (decision in DECISIONS.md), not pushed. Copies in ~/.claude/skills synced to it (user-level shadows project: re-sync after every change). Still open: AGPL vs MIT; silent excepts; same-stem overwrite.
+- 2026-12-08: Real-deck test (8-slide PptxGenJS deck, D:/Input/Input/VN): 221/221 text runs kept. Gaps offered to the user, awaiting choice: (1) generator core title ('PptxGenJS Presentation') used as doc title; (2) slides without a title placeholder get 'Slide N' only; (3) page number / 'Nội bộ' footer noise; (4) column timelines read row by row.
 - Integration plan reached Step 5 (final report): hard baseline passed 15/15 bare, so by the locked rule nothing is built for orchestration/prompt/context (details in DECISIONS.md).
 
 ## Next
@@ -24,6 +23,8 @@ project-state (hooks + installer + structure lint) is the active skill; the thre
 5. Later: move the skills to user level or a plugin once audited (user's choice).
 
 ## Done
+- 2026-12-08: Source tags stripped from the four workflow skills (414 x [CCAR NN] / [practice] / [D1-D5] plus the provenance sentences; the 5 mattpocock MIT attribution notes removed too, at the user's request; the source table stays in docs/agent-skills.md); docs/agent-skills.md updated, docs/SPEC.md left as history. Tests: 247 passed (test_udemy_client fails before and after: curl_cffi missing). Uncommitted.
+- 2026-12-08: docs-to-md .pptx support (cf7a3e3): parse_pptx.py, render_list keeps nesting, exe rebuilt with the same pinned libs + python-pptx 1.0.2; pytest 12 passed, frontmatter 7 passed; exe 248/248 real files under D:/cresco/30_TieuChuanHoa.
 - 2026-11-25: Hard baseline (21 sessions, 3.65 USD): bare passed H1-H3, H5, H6 15/15, so nothing is built for orchestration; H4 (decisions only in state) bare 0/3 vs skills 3/3, from the SessionStart hook (docs: DECISIONS.md).
 - 2026-11-25: Stage A baseline (bare Claude Code, T1-T8 x 2, effort high): 16/16 pass, 4.13 USD API-equivalent, no skills needed; only T6 used subagents. Hard cases H1-H6 built with adversarial grader review, selfcheck 6 passed in both modes, H4 also in the skills arm, full suite 260 passed, 14 skipped.
 - 2026-11-24: Contract spec A/B (wf_da046088-f4e, 80 agents): valid rate 100% in both arms (prose vs JSON Schema + example) on 4 contracts and 2 models, so the locked rule ships no schema files; value correctness was higher with the example (C1 1.0 vs 0.7, C2 0.9 vs 0.6), from the example not the schema (docs: DECISIONS.md).
@@ -32,7 +33,6 @@ project-state (hooks + installer + structure lint) is the active skill; the thre
 - 2026-11-24: Quiz benchmark closed (docs/quiz-benchmark.md): Sonnet and Haiku, no skills, blind, ~100% on tests 1-3 and 59/60 on test 4; no rule passes the 30% rule; tests 5-6 stay sealed.
 - 2026-11-24: Two A/B rounds (100 agents) found no reliable gain from the knowledge skills; context-discipline, prompt-craft, agent-orchestration are now manual (`disable-model-invocation: true`); `tests/test_skills_frontmatter.py` guards YAML (an unquoted `: ` silently drops frontmatter).
 - 2026-11-24: Stop nudge seen live: false positive on `.claude/worktrees/`, fixed with IGNORED_PREFIXES + test.
-- 2026-11-24: `docs/agent-skills.md` (Vietnamese guide, CCA-F domain map) written.
 
 ## Open questions
 - Where the skills should finally live (user-level vs plugin) and when to leave workspace-local.
@@ -46,4 +46,4 @@ project-state (hooks + installer + structure lint) is the active skill; the thre
 
 ## Last session
 Integration grilling settled (Q1-Q11), audit and ownership consolidation done, benchmark harness, Stage A and the hard baseline run; the locked rule says build nothing for orchestration. Left: final report to the user and their decision.
-First thing next: user reviews and commits the .pptx change, keep ~/.claude/skills copies in sync.
+First thing next: the user's choice among the four .pptx gaps above; after any skill change, re-sync ~/.claude/skills.

@@ -40,16 +40,16 @@ Run at each milestone: a task finished, a decision made, a plan changed, before 
 1. Re-read STATE.md immediately before writing; another session may have changed it.
 2. Rewrite the affected blocks in place instead of appending; stale lines are worse than missing ones.
 3. Set `updated:` to today and `head:` to `git rev-parse --short HEAD`.
-4. Move finished work to Done as a line that starts with its date [CCAR 18] in YYYY-MM-DD form [practice] and ends with its evidence (the command run and its result). [Anthropic harness article] Move Done items beyond the 10 newest to `archive/YYYY-MM.md`. [CCAR 18] Keep Next ordered, at most 7; the 10 and the 7 are defaults. [practice]
-5. Append a decision to DECISIONS.md only when it is costly to reverse, would surprise a newcomer without its context, and was chosen over real alternatives; record date, decision, why, alternatives rejected. [D5] [CCAR 18] (mattpocock/skills, MIT: domain-modeling)
+4. Move finished work to Done as a line that starts with its date in YYYY-MM-DD form and ends with its evidence (the command run and its result). [Anthropic harness article] Move Done items beyond the 10 newest to `archive/YYYY-MM.md`. Keep Next ordered, at most 7; the 10 and the 7 are defaults.
+5. Append a decision to DECISIONS.md only when it is costly to reverse, would surprise a newcomer without its context, and was chosen over real alternatives; record date, decision, why, alternatives rejected.
 6. Write the Last session block: done, left half-done, first thing to do next.
 
 Done when STATE.md is within 80 lines and 8,000 characters, both header lines are current, and every decision from this session that passes the step 5 gate is in DECISIONS.md. When a Stop hook blocked on a secret, replace the value with a pointer to where it lives, written in prose (`the Udemy token lives in config.local.yaml`), not in `key: value` form.
 
 ## What belongs where
 
-- Store what a fresh session cannot rediscover: goal, decisions with their reasons, dead ends, naming conventions, constraints, open questions. [CCAR 18]
-- Point to specs, plans, commits and files by path or id; the repo already holds their content. Git, code and config are the source of truth for what they say. [CCAR 04] [D5] [CCAR 18] (mattpocock/skills, MIT: handoff)
-- Claim "done" only with evidence; the evidence is what the next session trusts. [Anthropic harness article] Run records (verdicts, retries, handoff logs) stay in the session or the final report; STATE.md holds the outcome plus its evidence, and a long run's checkpoint lines in In progress. [practice]
+- Store what a fresh session cannot rediscover: goal, decisions with their reasons, dead ends, naming conventions, constraints, open questions.
+- Point to specs, plans, commits and files by path or id; the repo already holds their content. Git, code and config are the source of truth for what they say.
+- Claim "done" only with evidence; the evidence is what the next session trusts. [Anthropic harness article] Run records (verdicts, retries, handoff logs) stay in the session or the final report; STATE.md holds the outcome plus its evidence, and a long run's checkpoint lines in In progress.
 - Leave state files uncommitted until the user asks; the user decides when to commit.
-- CLAUDE.md wins any conflict with the state files. [CCAR 18]
+- CLAUDE.md wins any conflict with the state files.

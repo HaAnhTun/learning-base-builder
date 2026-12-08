@@ -1,6 +1,6 @@
 # Bộ skill làm việc với AI (agent-skills)
 
-Trong bộ bốn skill ở `.claude/skills/`, một skill chạy tự động (`project-state`) và ba skill tham chiếu gọi tay. Hai vòng thử A/B (100 agent) không cho thấy ba skill tham chiếu làm Claude làm việc tốt hơn đáng kể, nên chúng được đặt `disable-model-invocation: true`: không tốn context mỗi phiên, gọi tay khi cần. Nguồn kiến thức: khóa CCAR (Certified Claude Architect), mỗi quy tắc gắn nhãn `[CCAR NN]` (số bài) hoặc `[practice]` (thực hành tốt nhưng khóa không nói).
+Trong bộ bốn skill ở `.claude/skills/`, một skill chạy tự động (`project-state`) và ba skill tham chiếu gọi tay. Hai vòng thử A/B (100 agent) không cho thấy ba skill tham chiếu làm Claude làm việc tốt hơn đáng kể, nên chúng được đặt `disable-model-invocation: true`: không tốn context mỗi phiên, gọi tay khi cần. Nguồn kiến thức: khóa CCAR (Certified Claude Architect). Các nhãn nguồn `[CCAR NN]`, `[practice]`, `[D1..D5]` đã được gỡ khỏi skill (2026-12-08) để bớt nhiễu khi model đọc.
 
 | Skill | Việc làm | Cách dùng |
 |---|---|---|
@@ -19,7 +19,7 @@ Trong bộ bốn skill ở `.claude/skills/`, một skill chạy tự động (`
 | D4 Prompt Engineering & Structured Output | `prompt-craft` | - |
 | D5 Context Management & Reliability | `context-discipline` (cây quyết định ở ranh giới phase) và `project-state` (state xuyên phiên) | `ask-matt`: cây quyết định ranh giới phase; `domain-modeling`: cổng 3 điều kiện cho DECISIONS.md; `handoff`: tham chiếu chứ không sao chép |
 
-Mỗi thẻ mượn có nhãn domain `[D1..D5]`, nhãn nguồn `[CCAR NN]` hoặc `[practice]`, và dòng ghi nguồn `(mattpocock/skills, MIT: <skill>)`. Nội dung được viết lại cho khớp skill, không chép nguyên văn.
+Các dòng ghi nguồn `(mattpocock/skills, MIT: <skill>)` cũng đã được gỡ khỏi skill (2026-12-08); nguồn từng thẻ xem bảng trên. Nội dung được viết lại cho khớp skill, không chép nguyên văn.
 
 ## Luồng state
 
