@@ -246,7 +246,7 @@ def connect(path: Path) -> sqlite3.Connection:
         conn.close()
         raise SchemaError(
             f"{path} dùng schema cũ (version {version}). Dữ liệu chỉ là metadata dựng lại được: "
-            f"xóa file này rồi chạy lại `python -m engine import data/input/<khóa>`."
+            f"xóa file này rồi chạy lại `udemy.py import data/input/<khóa>`."
         )
     conn.executescript(SCHEMA)
     conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")

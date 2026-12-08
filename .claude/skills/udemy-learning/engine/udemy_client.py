@@ -42,7 +42,7 @@ class AuthError(UdemyError):
 class UdemyClient:
     def __init__(self, base_url: str, token: str, retries: int = 3):
         if not token:
-            raise AuthError("Chưa có access_token. Chạy `python -m engine login` trước.")
+            raise AuthError("Chưa có access_token. Chạy `udemy.py login` trước.")
         self.base_url = base_url.rstrip("/")
         self.host = urlparse(self.base_url).netloc
         self.retries = retries
@@ -86,7 +86,7 @@ class UdemyClient:
                     continue
             if auth and status in (401, 403):
                 if "application/json" in response.headers.get("content-type", ""):
-                    raise AuthError("Token Udemy hết hạn hoặc không hợp lệ. Chạy `python -m engine login` lại.")
+                    raise AuthError("Token Udemy hết hạn hoặc không hợp lệ. Chạy `udemy.py login` lại.")
                 raise UdemyError(f"Bị chặn (HTTP {status}), có thể do Cloudflare: {path}", status)
             if status >= 300:
                 raise UdemyError(f"HTTP {status}: {path}", status)

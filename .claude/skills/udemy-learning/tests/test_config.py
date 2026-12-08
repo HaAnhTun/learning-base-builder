@@ -23,3 +23,20 @@ def test_save_token_keeps_other_keys(tmp_path):
     cfg = load_config(tmp_path)
     assert cfg["udemy"]["base_url"] == "https://acme.udemy.com"
     assert cfg["udemy"]["access_token"] == "t2"
+
+
+def test_defaults_from_skill_and_token_in_work_dir(tmp_path, monkeypatch):
+    """The skill's config.yaml gives the defaults; token and data paths belong to the current directory."""
+    from engine.config import SKILL_DIR, path_of
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv(TOKEN_ENV, raising=False)
+    cfg = load_config()
+    assert cfg["root"] == tmp_path
+    assert cfg["paths"]["input_dir"] == "data/input"  # from the skill's config.yaml
+    assert path_of(cfg, "database") == tmp_path / "data" / "learning.db"
+
+    written = save_token("cwd-token")
+    assert written == tmp_path / "config.local.yaml"
+    assert not (SKILL_DIR / "config.local.yaml").exists()
+    assert load_config()["udemy"]["access_token"] == "cwd-token"

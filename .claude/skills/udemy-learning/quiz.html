@@ -153,7 +153,7 @@ function home() {
   </div>`;
   if (!S.quizzes.length) {
     app.innerHTML = `<h1>Quiz</h1>
-      <p class="muted">Chọn thư mục <code>data/input/&lt;slug&gt;/quizzes</code> (do <code>python -m engine fetch</code> tải về) để bắt đầu. Dữ liệu chỉ đọc trong trình duyệt, không gửi đi đâu.</p>
+      <p class="muted">Chọn thư mục <code>data/input/&lt;slug&gt;/quizzes</code> (do <code>udemy.py fetch</code> tải về) để bắt đầu. Dữ liệu chỉ đọc trong trình duyệt, không gửi đi đâu.</p>
       ${picker}${S.failed ? `<p class="muted">${S.failed} file lỗi JSON, đã bỏ qua.</p>` : ''}`;
     bindPickers();
     return;

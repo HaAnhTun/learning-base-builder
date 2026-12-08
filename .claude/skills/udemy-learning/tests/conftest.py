@@ -2,13 +2,13 @@ import pytest
 import yaml
 
 from engine import database
-from engine.config import ROOT
+from engine.config import SKILL_DIR
 
 
 @pytest.fixture
 def cfg(tmp_path):
     """Project default config (config.local.yaml is not read) with root pointing to a temp dir."""
-    c = yaml.safe_load((ROOT / "config.yaml").read_text(encoding="utf-8"))
+    c = yaml.safe_load((SKILL_DIR / "config.yaml").read_text(encoding="utf-8"))
     c["root"] = tmp_path
     return c
 

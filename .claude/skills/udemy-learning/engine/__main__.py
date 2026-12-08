@@ -1,4 +1,4 @@
-"""CLI: python -m engine <command> — see `python -m engine --help`."""
+"""CLI: udemy.py <command> — see `udemy.py --help`."""
 import argparse
 import sys
 from pathlib import Path
@@ -94,7 +94,7 @@ def cmd_fetch(cfg, args) -> None:
     if not args.course:
         for c in client.list_courses():
             print(f"{c['id']:>10}  {c.get('published_title', ''):<50}  {c.get('title', '')}")
-        print("\nChạy: python -m engine fetch <id|slug|url> [--lang en]")
+        print("\nChạy: udemy.py fetch <id|slug|url> [--lang en]")
         return
     course = client.resolve_course(args.course)
     langs = parse_langs(args.lang or cfg["default_lang"])
@@ -126,7 +126,7 @@ def _with_db(cfg, fn):
 def main(argv=None) -> int:
     for stream in (sys.stdout, sys.stderr):
         stream.reconfigure(encoding="utf-8", errors="replace")
-    parser = argparse.ArgumentParser(prog="python -m engine")
+    parser = argparse.ArgumentParser(prog="udemy.py")
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("login", help="Đăng nhập Udemy trong trình duyệt và lưu token")
     p = sub.add_parser("fetch", help="Tải transcript, quiz và tài liệu đính kèm của một khóa Udemy, rồi import transcript")
