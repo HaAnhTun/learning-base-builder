@@ -128,7 +128,7 @@ All four formats produce the same disk schema:
 - Word: from style (Heading 1 → 1, Heading 2 → 2, Title → 1, Subtitle → 2).
 - Excel: numbering depth (`1.` → 3, `1.1` → 4, `1.1.1` → 5; sheet name → level 2; capped at 9).
 - PDF: font size relative to the page's median font size (PyMuPDF `fitz` text blocks). Tables via `page.find_tables()`, images via `page.get_images()`. Document title from `doc.metadata['title']` is prepended as h1. No OCR — scanned PDFs yield little text.
-- PowerPoint: one level-2 heading per slide (`Slide N: <title>`) under the document title (level 1). Shapes in reading order (top→bottom, left→right; groups flattened). Body/content placeholders and explicit `buChar`/`buAutoNum` paragraphs → `list` (nested levels indented); other text → `paragraph`; tables → `table`; charts → `table` (categories × series); pictures → `image` (alt text as caption); speaker notes → italic `Notes:` paragraph.
+- PowerPoint: one level-2 heading per slide (`Slide N: <title>`) under the document title (level 1); a slide without a title placeholder takes its first text shape in the top third as title. Reading order by recursive XY-cut over shapes with content: columns first, then rows, so a timeline reads label → description per column; groups are ordered inside their own box. Footers are dropped: footer / slide-number / date placeholders, and short text (≤ 40 chars) in the bottom 15% that is the slide number or repeats on at least half the slides. Body/content placeholders and explicit `buChar`/`buAutoNum` paragraphs → `list` (nested levels indented); other text → `paragraph`; tables → `table`; charts → `table` (categories × series); pictures → `image` (alt text as caption); speaker notes → italic `Notes:` paragraph.
 
 **Invariants (don't break):**
 - 1 heading = 1 section. `sections[i].end_block < heading_positions[i+1]` (no overlap).
@@ -142,7 +142,7 @@ All four formats produce the same disk schema:
   - `mixed` → split into multiple canonical blocks
   - `diagram` → dropped (real images already inserted by merge_assets)
 - PDF: `doc.metadata['title']` preferred over filename; modDate/creationDate preferred over file mtime. Image dir uses `sanitize_stem()` (filesystem-safe) so PDFs with `&` / spaces / brackets work cross-platform.
-- PowerPoint: `core_properties.title` / `.modified` preferred over filename / mtime; image dir uses `sanitize_stem()`. Pictures keep their original format (`.wmf` / `.emf` may not display in every Markdown viewer). List items carry nesting as leading spaces (2 per level), which `render_word.render_list` turns into indented Markdown. Legacy `.ppt` is not supported.
+- PowerPoint: `core_properties.title` / `.modified` preferred over filename / mtime, except generator defaults (`PptxGenJS Presentation`, `PowerPoint Presentation`, `Presentation1`, `Untitled…`) which fall back to the filename; shapes are matched by XML element, not `shape_id` (generators write duplicate ids); image dir uses `sanitize_stem()`. Pictures keep their original format (`.wmf` / `.emf` may not display in every Markdown viewer). List items carry nesting as leading spaces (2 per level), which `render_word.render_list` turns into indented Markdown. Legacy `.ppt` is not supported.
 
 ## Tuning heuristics (corpus profile)
 

@@ -125,7 +125,7 @@ Test tự sinh file `.docx` / `.xlsx` / `.pdf` / `.pptx`, nên repo không chứ
   - Không có OCR, nên PDF scan gần như không lấy được chữ.
   - Layout nhiều cột phức tạp được đọc theo thứ tự block.
 - Chụp shape Excel cần Windows, `pywin32` và Microsoft Excel.
-- PowerPoint: bỏ qua SmartArt và shape vẽ không có chữ; ảnh `.wmf` / `.emf` giữ nguyên định dạng, có thể không hiển thị ở mọi trình xem Markdown.
+- PowerPoint: thứ tự đọc dựa trên hình học (chia cột trước, rồi hàng), bố cục lạ vẫn có thể đọc lệch; bỏ chân trang lặp và số trang; bỏ qua SmartArt và shape vẽ không có chữ; ảnh `.wmf` / `.emf` giữ nguyên định dạng, có thể không hiển thị ở mọi trình xem Markdown.
 - Không hỗ trợ `.doc` / `.xls` / `.ppt` đời cũ. Hãy lưu lại thành `.docx` / `.xlsx` / `.pptx` trước.
 
 ## Giấy phép

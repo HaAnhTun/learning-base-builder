@@ -138,7 +138,7 @@ Tests generate their own `.docx` / `.xlsx` / `.pdf` / `.pptx` fixtures; no real 
 
 - PDF: no OCR (scanned PDFs yield little text); complex multi-column layouts may be read in block order.
 - Excel shape capture needs Windows, `pywin32` and an installed Microsoft Excel.
-- PowerPoint: SmartArt and plain drawn shapes without text are skipped; `.wmf` / `.emf` pictures are kept as-is and may not display in every Markdown viewer.
+- PowerPoint: reading order is geometric (columns, then rows), so unusual layouts may still read out of order; repeated footers and page numbers are dropped; SmartArt and plain drawn shapes without text are skipped; `.wmf` / `.emf` pictures are kept as-is and may not display in every Markdown viewer.
 - `.doc` / `.xls` / `.ppt` (legacy binary formats) are not supported; save them as `.docx` / `.xlsx` / `.pptx` first.
 
 ## License

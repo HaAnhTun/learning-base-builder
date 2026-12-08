@@ -12,7 +12,7 @@ project-state (hooks + installer + structure lint) is the active skill; the thre
 
 ## In progress
 - docs-to-md / docs-to-md-exe: .pptx support and trigger keywords committed as cf7a3e3 (decision in DECISIONS.md), not pushed. Copies in ~/.claude/skills synced to it (user-level shadows project: re-sync after every change). Still open: AGPL vs MIT; silent excepts; same-stem overwrite.
-- 2026-12-08: Real-deck test (8-slide PptxGenJS deck, D:/Input/Input/VN): 221/221 text runs kept. Gaps offered to the user, awaiting choice: (1) generator core title ('PptxGenJS Presentation') used as doc title; (2) slides without a title placeholder get 'Slide N' only; (3) page number / 'Nội bộ' footer noise; (4) column timelines read row by row.
+- 2026-12-08: .pptx layout fixes, uncommitted: generator default titles fall back to the filename; title-less slides take the first top-third text as title; footers dropped (footer/number/date placeholders, bottom-15% short text equal to the slide number or repeated on >= half the slides); XY-cut reading order (columns first, adjacent multi-column rows merged). Bug found on the way: PptxGenJS writes duplicate shape_ids, so shapes are matched by XML element. Verified: pytest 13 passed; real deck 221/221 runs kept, exe output == Python output; 25 cresco decks: only the repeated copyright footer (110) and 3 date placeholders dropped; exe 248/248. Exe rebuilt and both folders re-synced to ~/.claude/skills.
 - Integration plan reached Step 5 (final report): hard baseline passed 15/15 bare, so by the locked rule nothing is built for orchestration/prompt/context (details in DECISIONS.md).
 
 ## Next
@@ -46,4 +46,4 @@ project-state (hooks + installer + structure lint) is the active skill; the thre
 
 ## Last session
 Integration grilling settled (Q1-Q11), audit and ownership consolidation done, benchmark harness, Stage A and the hard baseline run; the locked rule says build nothing for orchestration. Left: final report to the user and their decision.
-First thing next: the user's choice among the four .pptx gaps above; after any skill change, re-sync ~/.claude/skills.
+First thing next: user reviews and commits the .pptx layout fixes and the skill tag cleanup; after any skill change, re-sync ~/.claude/skills.

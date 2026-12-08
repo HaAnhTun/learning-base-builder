@@ -103,14 +103,14 @@ outputs/
 - Word: from style (Heading 1 → 1, Heading 2 → 2, Title → 1, Subtitle → 2).
 - Excel: numbering depth (`1.` → 3, `1.1` → 4, `1.1.1` → 5; sheet name → level 2; capped at 9).
 - PDF: font size relative to the page's median font size. Tables via PyMuPDF `find_tables()`. Document title from PDF metadata is prepended as h1. No OCR — scanned PDFs yield little text.
-- PowerPoint: one level-2 heading per slide (`Slide N: <title>`) under the document title (level 1). Shapes in reading order (top→bottom, left→right; groups flattened). Body/content placeholders and explicit `buChar`/`buAutoNum` paragraphs → `list` (nested levels indented); other text → `paragraph`; tables → `table`; charts → `table` (categories × series); pictures → `image` (alt text as caption); speaker notes → italic `Notes:` paragraph.
+- PowerPoint: one level-2 heading per slide (`Slide N: <title>`) under the document title (level 1); a slide without a title placeholder takes its first text shape in the top third as title. Reading order by recursive XY-cut over shapes with content: columns first, then rows, so a timeline reads label → description per column; groups are ordered inside their own box. Footers are dropped: footer / slide-number / date placeholders, and short text (≤ 40 chars) in the bottom 15% that is the slide number or repeats on at least half the slides. Body/content placeholders and explicit `buChar`/`buAutoNum` paragraphs → `list` (nested levels indented); other text → `paragraph`; tables → `table`; charts → `table` (categories × series); pictures → `image` (alt text as caption); speaker notes → italic `Notes:` paragraph.
 
 **Invariants:**
 - 1 heading = 1 section. `sections[i].end_block < heading_positions[i+1]` (no overlap).
 - Word: hyperlinks rendered inline as `[text](url)`; table cell content escapes `|` → `\|` and `\n` → space; `core_properties.title` preferred over filename.
 - Excel: `wb.properties.title` / `.modified` preferred over filename / mtime. Sheet-internal types are mapped to canonical blocks (`kv-table` → `table` with `[Key, Value]` headers, `text` → `paragraph`, `mixed` → split, `diagram` → dropped).
 - PDF: metadata title preferred over filename; modDate/creationDate preferred over file mtime; image dir names are filesystem-safe.
-- PowerPoint: `core_properties.title` / `.modified` preferred over filename / mtime; image dir names are filesystem-safe. Pictures keep their original format (`.wmf` / `.emf` may not display in every Markdown viewer).
+- PowerPoint: `core_properties.title` / `.modified` preferred over filename / mtime, except generator defaults (`PptxGenJS Presentation`, `PowerPoint Presentation`, `Presentation1`, `Untitled…`) which fall back to the filename; shapes are matched by XML element, not `shape_id` (generators write duplicate ids); image dir names are filesystem-safe. Pictures keep their original format (`.wmf` / `.emf` may not display in every Markdown viewer).
 
 ## Tuning heuristics
 
