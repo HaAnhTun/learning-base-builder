@@ -1,6 +1,6 @@
 # Project state
 updated: 2026-12-08
-head: cf7a3e3
+head: 2d8ff60
 
 ## Goal & scope
 Personal Learning Base Builder: Udemy course transcripts, quizzes and attachments become clean Markdown for NotebookLM/LLMs (Python engine, `python -m engine <cmd>`, SQLite). AI extraction (vocab/knowledge) and the Claude-skill exporter were removed on purpose; do not rebuild them unprompted.
@@ -11,8 +11,8 @@ Ingestion pipeline is complete and unchanged: login, fetch, import, clean, expor
 project-state (hooks + installer + structure lint) is the active skill; the three knowledge skills (context-discipline, prompt-craft, agent-orchestration) are manual references, now deduplicated with one owner per meaning. Benchmark harness in `tests/bench/` (committed T1-T8; H1-H6 uncommitted). Hooks are wired in `.claude/settings.json`.
 
 ## In progress
-- docs-to-md / docs-to-md-exe: .pptx support and trigger keywords committed as cf7a3e3 (decision in DECISIONS.md), not pushed. Copies in ~/.claude/skills synced to it (user-level shadows project: re-sync after every change). Still open: AGPL vs MIT; silent excepts; same-stem overwrite.
-- 2026-12-08: .pptx layout fixes, uncommitted: generator default titles fall back to the filename; title-less slides take the first top-third text as title; footers dropped (footer/number/date placeholders, bottom-15% short text equal to the slide number or repeated on >= half the slides); XY-cut reading order (columns first, adjacent multi-column rows merged). Bug found on the way: PptxGenJS writes duplicate shape_ids, so shapes are matched by XML element. Verified: pytest 13 passed; real deck 221/221 runs kept, exe output == Python output; 25 cresco decks: only the repeated copyright footer (110) and 3 date placeholders dropped; exe 248/248. Exe rebuilt and both folders re-synced to ~/.claude/skills.
+- docs-to-md / docs-to-md-exe: .pptx support and trigger keywords committed as cf7a3e3; layout fixes in 7280e13 + 2d8ff60; all pushed to origin/master. Branch add-docs-to-md-skills was fully merged and deleted (2026-12-08). (decision in DECISIONS.md) Copies in ~/.claude/skills synced to it (user-level shadows project: re-sync after every change). Still open: AGPL vs MIT; silent excepts; same-stem overwrite.
+- 2026-12-08: .pptx layout fixes: generator default titles fall back to the filename; title-less slides take the first top-third text as title; footers dropped (footer/number/date placeholders, bottom-15% short text equal to the slide number or repeated on >= half the slides); XY-cut reading order (columns first, adjacent multi-column rows merged). Bug found on the way: PptxGenJS writes duplicate shape_ids, so shapes are matched by XML element. Verified: pytest 13 passed; real deck 221/221 runs kept, exe output == Python output; 25 cresco decks: only the repeated copyright footer (110) and 3 date placeholders dropped; exe 248/248. Exe rebuilt and both folders re-synced to ~/.claude/skills. Committed.
 - Integration plan reached Step 5 (final report): hard baseline passed 15/15 bare, so by the locked rule nothing is built for orchestration/prompt/context (details in DECISIONS.md).
 
 ## Next
@@ -23,7 +23,7 @@ project-state (hooks + installer + structure lint) is the active skill; the thre
 5. Later: move the skills to user level or a plugin once audited (user's choice).
 
 ## Done
-- 2026-12-08: Source tags stripped from the four workflow skills (414 x [CCAR NN] / [practice] / [D1-D5] plus the provenance sentences; the 5 mattpocock MIT attribution notes removed too, at the user's request; the source table stays in docs/agent-skills.md); docs/agent-skills.md updated, docs/SPEC.md left as history. Tests: 247 passed (test_udemy_client fails before and after: curl_cffi missing). Uncommitted.
+- 2026-12-08: Source tags stripped from the four workflow skills (414 x [CCAR NN] / [practice] / [D1-D5] plus the provenance sentences; the 5 mattpocock MIT attribution notes removed too, at the user's request; the source table stays in docs/agent-skills.md); docs/agent-skills.md updated, docs/SPEC.md left as history. Tests: 247 passed (test_udemy_client fails before and after: curl_cffi missing). Committed in 7280e13.
 - 2026-12-08: docs-to-md .pptx support (cf7a3e3): parse_pptx.py, render_list keeps nesting, exe rebuilt with the same pinned libs + python-pptx 1.0.2; pytest 12 passed, frontmatter 7 passed; exe 248/248 real files under D:/cresco/30_TieuChuanHoa.
 - 2026-11-25: Hard baseline (21 sessions, 3.65 USD): bare passed H1-H3, H5, H6 15/15, so nothing is built for orchestration; H4 (decisions only in state) bare 0/3 vs skills 3/3, from the SessionStart hook (docs: DECISIONS.md).
 - 2026-11-25: Stage A baseline (bare Claude Code, T1-T8 x 2, effort high): 16/16 pass, 4.13 USD API-equivalent, no skills needed; only T6 used subagents. Hard cases H1-H6 built with adversarial grader review, selfcheck 6 passed in both modes, H4 also in the skills arm, full suite 260 passed, 14 skipped.
@@ -46,4 +46,4 @@ project-state (hooks + installer + structure lint) is the active skill; the thre
 
 ## Last session
 Integration grilling settled (Q1-Q11), audit and ownership consolidation done, benchmark harness, Stage A and the hard baseline run; the locked rule says build nothing for orchestration. Left: final report to the user and their decision.
-First thing next: user reviews and commits the .pptx layout fixes and the skill tag cleanup; after any skill change, re-sync ~/.claude/skills.
+First thing next: nothing pending on docs-to-md; after any skill change, re-sync ~/.claude/skills. Then the integration final report (Next 1).
