@@ -14,7 +14,10 @@ Map the user's argument to one mode. No argument: run **update**.
 
 ## init
 
-1. Run `python ${CLAUDE_SKILL_DIR}/scripts/install.py` from the project root. It creates the state files, merges the three hooks into `.claude/settings.json` and writes the working-agreement block into `CLAUDE.md`. Done when it prints `project-state installed`.
+User-level setup, once per machine: copy this skill folder to `~/.claude/skills/project-state` and run `python ~/.claude/skills/project-state/scripts/install.py --user-hooks`. From then on every folder without state gets a one-time offer; a declined folder is listed in `~/.claude/project-state/optout.txt` and never asked again.
+
+
+1. Run `python ${CLAUDE_SKILL_DIR}/scripts/install.py --state-only` from the project root when `~/.claude/settings.json` already registers `state_hook.py ... --user` (the user-level hooks then cover every folder; a SessionStart offer from them says so), else `python ${CLAUDE_SKILL_DIR}/scripts/install.py`, which also merges the three hooks into the project's `.claude/settings.json`. Either creates the state files and writes the working-agreement block into `CLAUDE.md`. Done when it prints `project-state installed`.
 2. Fill STATE.md from the repo itself: README, CLAUDE.md, `docs/`, `git log -15`, the top-level tree, the package manifest. Write `?` for anything the repo does not say.
 3. Settle every `?` with the user, one AskUserQuestion batch at a time, recommended answer first (the grilling style). Done when Goal & scope has no `?` and the user confirmed the draft.
 4. Tell the user in their language: STATE.md is injected from the next session on. An interactive Claude Code session holds project hooks back until the workspace trust dialog is accepted; under `claude -p` or the SDK the folder counts as trusted and committed hooks run, so install them only in repositories the user trusts.

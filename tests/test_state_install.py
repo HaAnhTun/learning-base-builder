@@ -138,3 +138,25 @@ def test_command_line_install_warns_but_exits_zero(project):
                           capture_output=True, text=True, encoding="utf-8")
     assert proc.returncode == 0
     assert "project-state installed" in proc.stdout and "WARNING" in proc.stdout
+
+
+def test_state_only_writes_no_project_hooks(project):
+    inst.install(project, hooks=False)
+    assert (project / ".claude" / "state" / "STATE.md").is_file()
+    assert "project-state:begin" in (project / "CLAUDE.md").read_text(encoding="utf-8")
+    assert not (project / ".claude" / "settings.json").exists()
+
+
+def test_user_hooks_merge_into_user_settings(tmp_path):
+    path = tmp_path / "settings.json"
+    path.write_text(json.dumps({"model": "opus", "hooks": {"Stop": [{"hooks": [{"type": "command", "command": "x"}]}]}}))
+    inst.install_user_hooks(path)
+    inst.install_user_hooks(path)  # idempotent
+    data = json.loads(path.read_text(encoding="utf-8"))
+    assert data["model"] == "opus"
+    script = str((SKILL / "scripts" / "state_hook.py").resolve())
+    for event, sub in (("SessionStart", "session-start"), ("Stop", "stop"), ("PreCompact", "pre-compact")):
+        mine = ours(data["hooks"][event])
+        assert len(mine) == 1
+        assert mine[0]["hooks"][0]["args"] == [script, sub, "--user"]
+    assert len(data["hooks"]["Stop"]) == 2  # the foreign Stop hook is kept

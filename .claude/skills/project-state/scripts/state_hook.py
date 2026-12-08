@@ -7,6 +7,11 @@ Subcommands, each reads the hook payload as JSON on stdin (except check):
                  over its line or character cap, off the template structure, or holds a secret
   pre-compact    print instructions that make the compaction summary keep the state
   check          run by hand: print the line cap, structure, freshness and secret findings; always exits 0
+  optout         run by Claude when the user declines project-state for this folder: never offer it here again
+
+`--user` after a hook subcommand marks the user-level registration (~/.claude/settings.json), which runs in every
+folder: it stays silent where the project registers its own hooks, offers init once where there is no state, and
+otherwise behaves like the project hooks.
 
 A hook must never break the session, so every failure path exits 0 silently.
 """
@@ -235,6 +240,53 @@ def fit_state(text, limit=MAX_INJECT_CHARS):
     return f"{result}\n[truncated: STATE.md is over {limit} characters; {'; '.join(pieces)}; prune it]"
 
 
+def optout_path():
+    """User-level list of folders where the user declined project-state (one resolved path per line)."""
+    return Path.home() / ".claude" / "project-state" / "optout.txt"
+
+
+def _opted_out(project_dir):
+    try:
+        lines = optout_path().read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return False
+    return str(Path(project_dir).resolve()) in {line.strip() for line in lines}
+
+
+def record_optout(project_dir):
+    path = optout_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a", encoding="utf-8") as f:
+        f.write(str(Path(project_dir).resolve()) + "\n")
+    return path
+
+
+def _project_registers_hooks(project_dir):
+    """True when the project's own settings already run this hook (the user-level copy then stays silent)."""
+    for name in ("settings.json", "settings.local.json"):
+        try:
+            text = (Path(project_dir) / ".claude" / name).read_text(encoding="utf-8")
+        except OSError:
+            continue
+        if "state_hook.py" in text:
+            return True
+    return False
+
+
+def offer_init(project_dir):
+    script = Path(__file__).resolve()
+    return {"hookSpecificOutput": {
+        "hookEventName": "SessionStart",
+        "additionalContext": (
+            "PROJECT STATE (project-state, user-level hook)\n\n"
+            "This folder has no .claude/state/STATE.md. Before your first answer, ask the user once with "
+            "AskUserQuestion, in the user's language, whether to enable project-state here (state that carries across "
+            "sessions). Yes: run the project-state skill's init mode (`/project-state init`); the user-level hooks "
+            f"already cover this folder, so install with `python \"{script.parent / 'install.py'}\" --state-only`. "
+            f"No: run `python \"{script}\" optout` so this folder is never asked again. Then do what the user asked."),
+    }}
+
+
 def build_session_start(payload, project_dir, today, drift_threshold=DRIFT_COMMITS):
     text = load_state(project_dir)
     if text is None:
@@ -457,6 +509,17 @@ def main(argv, stdin, stdout):
         except ValueError:
             payload = {}
         project_dir = os.environ.get("CLAUDE_PROJECT_DIR") or payload.get("cwd") or os.getcwd()
+        if sub == "optout":
+            stdout.write(f"project-state will not be offered again for {Path(project_dir).resolve()} "
+                         f"(listed in {record_optout(project_dir)})\n")
+            return 0
+        if "--user" in argv[1:]:
+            if _project_registers_hooks(project_dir):
+                return 0
+            if load_state(project_dir) is None:
+                if sub == "session-start" and not _opted_out(project_dir):
+                    stdout.write(json.dumps(offer_init(project_dir)))
+                return 0
         if sub == "session-start":
             result = build_session_start(payload, project_dir, date.today())
         elif sub == "stop":

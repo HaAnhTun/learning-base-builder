@@ -1005,3 +1005,60 @@ def test_main_decodes_bytes_stdin_with_replacement(repo, monkeypatch):
 def test_main_unknown_subcommand_is_harmless(repo, monkeypatch):
     code, out = run_main(["bogus"], {}, repo, monkeypatch)
     assert code == 0 and out == ""
+
+
+# --- User-level (global) mode: `<sub> --user`, registered in ~/.claude/settings.json ---
+
+
+def run_user(sub, project_dir, payload=None, optout=None, monkeypatch=None):
+    if optout is not None:
+        monkeypatch.setattr(sh, "optout_path", lambda: optout)
+    monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(project_dir))
+    out = io.StringIO()
+    sh.main([sub, "--user"], io.StringIO(json.dumps(payload or {})), out)
+    return out.getvalue()
+
+
+def write_project_hooks(project_dir):
+    (project_dir / ".claude").mkdir(exist_ok=True)
+    (project_dir / ".claude" / "settings.json").write_text(json.dumps({"hooks": {"SessionStart": [{"hooks": [
+        {"type": "command", "command": "python", "args": ["x/state_hook.py", "session-start"]}]}]}}))
+
+
+def test_user_mode_offers_init_once_when_no_state(tmp_path, monkeypatch):
+    out = run_user("session-start", tmp_path, optout=tmp_path / "optout.txt", monkeypatch=monkeypatch)
+    ctx = json.loads(out)["hookSpecificOutput"]["additionalContext"]
+    assert "AskUserQuestion" in ctx and "init" in ctx
+    assert "optout" in ctx and str(SCRIPT.resolve()) in ctx
+    assert not (tmp_path / ".claude").exists()  # nothing is written before the user agrees
+
+
+def test_user_mode_silent_after_optout(tmp_path, monkeypatch):
+    optout = tmp_path / "home" / "optout.txt"
+    monkeypatch.setattr(sh, "optout_path", lambda: optout)
+    monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(tmp_path))
+    out = io.StringIO()
+    sh.main(["optout"], io.StringIO(""), out)
+    assert str(tmp_path.resolve()) in optout.read_text(encoding="utf-8")
+    assert run_user("session-start", tmp_path, monkeypatch=monkeypatch) == ""
+
+
+def test_user_mode_silent_when_project_hooks_registered(repo, monkeypatch):
+    write_project_hooks(repo)
+    for sub in ("session-start", "stop", "pre-compact"):
+        assert run_user(sub, repo, optout=repo / "o.txt", monkeypatch=monkeypatch) == ""
+
+
+def test_user_mode_injects_state_without_project_hooks(repo, monkeypatch):
+    state = repo / ".claude" / "state"
+    state.mkdir(parents=True)
+    (state / "STATE.md").write_text(f"# Project state\nupdated: 2026-11-24\nhead: {head(repo)}\n\n## Next\n- ship it\n",
+                                    encoding="utf-8")
+    out = run_user("session-start", repo, optout=repo / "o.txt", monkeypatch=monkeypatch)
+    assert "ship it" in json.loads(out)["hookSpecificOutput"]["additionalContext"]
+    assert run_user("pre-compact", repo, monkeypatch=monkeypatch)
+
+
+def test_user_mode_no_state_stop_and_precompact_silent(tmp_path, monkeypatch):
+    for sub in ("stop", "pre-compact"):
+        assert run_user(sub, tmp_path, optout=tmp_path / "o.txt", monkeypatch=monkeypatch) == ""

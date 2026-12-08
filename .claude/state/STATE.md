@@ -13,6 +13,7 @@ project-state (hooks + installer + structure lint) is the active skill; the thre
 ## In progress
 - docs-to-md / docs-to-md-exe: .pptx support and trigger keywords committed as cf7a3e3; layout fixes in 7280e13 + 2d8ff60; all pushed to origin/master. Branch add-docs-to-md-skills was fully merged and deleted (2026-12-08). (decision in DECISIONS.md) Copies in ~/.claude/skills synced to it (user-level shadows project: re-sync after every change). Still open: AGPL vs MIT; silent excepts; same-stem overwrite.
 - 2026-12-08: .pptx layout fixes: generator default titles fall back to the filename; title-less slides take the first top-third text as title; footers dropped (footer/number/date placeholders, bottom-15% short text equal to the slide number or repeated on >= half the slides); XY-cut reading order (columns first, adjacent multi-column rows merged). Bug found on the way: PptxGenJS writes duplicate shape_ids, so shapes are matched by XML element. Verified: pytest 13 passed; real deck 221/221 runs kept, exe output == Python output; 25 cresco decks: only the repeated copyright footer (110) and 3 date placeholders dropped; exe 248/248. Exe rebuilt and both folders re-synced to ~/.claude/skills. Committed.
+- 2026-12-08: project-state is user-level too (decision in DECISIONS.md): ~/.claude/skills/project-state + user hooks `--user` in ~/.claude/settings.json; folders without state get a one-time offer, declines go to ~/.claude/project-state/optout.txt. Verified: 254 tests pass (7 new); real hook command silent in this repo, offers in a fresh folder, silent after optout. Uncommitted. Re-sync ~/.claude/skills/project-state after any change.
 - Integration plan reached Step 5 (final report): hard baseline passed 15/15 bare, so by the locked rule nothing is built for orchestration/prompt/context (details in DECISIONS.md).
 
 ## Next
@@ -35,7 +36,7 @@ project-state (hooks + installer + structure lint) is the active skill; the thre
 - 2026-11-24: Stop nudge seen live: false positive on `.claude/worktrees/`, fixed with IGNORED_PREFIXES + test.
 
 ## Open questions
-- Where the skills should finally live (user-level vs plugin) and when to leave workspace-local.
+- Where the three knowledge skills should finally live (project-state is now user-level too; plugin still possible).
 - Whether to keep the 14-day / 30-commit staleness limits (my defaults, not user-specified).
 
 ## Constraints & gotchas

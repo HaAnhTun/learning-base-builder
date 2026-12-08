@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Install the project-state files and hooks into a project (stdlib only).
 
-Usage: python install.py [project_dir]
+Usage: python install.py [project_dir]                 state files + hooks in the project's .claude/settings.json
+       python install.py --state-only [project_dir]  state files only (the user-level hooks cover the project)
+       python install.py --user-hooks                the three hooks, run as `<sub> --user`, in ~/.claude/settings.json
 
 Creates .claude/state/{STATE.md,DECISIONS.md} when missing, merges the three hooks into
 .claude/settings.json without touching other keys, and writes the working-agreement block into CLAUDE.md.
@@ -37,7 +39,7 @@ def _is_ours(entry):
     return any("state_hook.py" in " ".join(h.get("args", [])) for h in entry.get("hooks", []))
 
 
-def _merge_settings(path):
+def _merge_settings(path, script=HOOK_SCRIPT, extra_args=()):
     if path.exists():
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
@@ -50,7 +52,8 @@ def _merge_settings(path):
     hooks = data.setdefault("hooks", {})
     for event, (matcher, sub) in HOOKS.items():
         entries = [e for e in hooks.get(event, []) if not _is_ours(e)]
-        entry = {"hooks": [{"type": "command", "command": "python", "args": [HOOK_SCRIPT, sub], "timeout": 15}]}
+        args = [script, sub, *extra_args]
+        entry = {"hooks": [{"type": "command", "command": "python", "args": args, "timeout": 15}]}
         if matcher:
             entry = {"matcher": matcher, **entry}
         hooks[event] = entries + [entry]
@@ -71,10 +74,17 @@ def _write_claude_md(path, block):
     path.write_text(text, encoding="utf-8")
 
 
-def install(project_dir, skill_dir=SKILL_DIR):
+def install_user_hooks(settings_path=None):
+    """Register the hooks for every folder: an absolute script path, each call marked `--user`."""
+    settings_path = Path(settings_path or Path.home() / ".claude" / "settings.json")
+    _merge_settings(settings_path, str((SKILL_DIR / "scripts" / "state_hook.py").resolve()), ("--user",))
+    return settings_path
+
+
+def install(project_dir, skill_dir=SKILL_DIR, hooks=True):
     project_dir, skill_dir = Path(project_dir), Path(skill_dir)
-    settings_path = project_dir / ".claude" / "settings.json"
-    _merge_settings(settings_path)  # validates settings first; nothing else is written if it raises
+    if hooks:
+        _merge_settings(project_dir / ".claude" / "settings.json")  # validates first; nothing else written if it raises
 
     state_dir = project_dir / ".claude" / "state"
     state_dir.mkdir(parents=True, exist_ok=True)
@@ -89,15 +99,20 @@ def install(project_dir, skill_dir=SKILL_DIR):
         decisions.write_text((assets / "DECISIONS.template.md").read_text(encoding="utf-8"), encoding="utf-8")
     _write_claude_md(project_dir / "CLAUDE.md", (assets / "CLAUDE-block.md").read_text(encoding="utf-8"))
     script = project_dir / HOOK_SCRIPT.replace("${CLAUDE_PROJECT_DIR}/", "")
-    if not script.is_file():  # the registered hooks would fail to start; installing still succeeded
+    if hooks and not script.is_file():  # the registered hooks would fail to start; installing still succeeded
         print(f"WARNING: the hooks call {script.relative_to(project_dir).as_posix()}, which does not exist under "
               f"{project_dir}. Copy the project-state skill folder there, or the hooks do nothing.")
 
 
 if __name__ == "__main__":
-    target = sys.argv[1] if len(sys.argv) > 1 else "."
+    flags = {a for a in sys.argv[1:] if a.startswith("--")}
+    positional = [a for a in sys.argv[1:] if not a.startswith("--")]
     try:
-        install(target)
+        if "--user-hooks" in flags:
+            print(f"project-state user-level hooks installed in {install_user_hooks()}")
+            sys.exit(0)
+        target = positional[0] if positional else "."
+        install(target, hooks="--state-only" not in flags)
     except ValueError as exc:
         sys.exit(str(exc))
     print(f"project-state installed in {Path(target).resolve()}")
