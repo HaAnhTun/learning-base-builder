@@ -1,84 +1,56 @@
-# Personal Learning Base Builder
+# Skill cá nhân cho Claude Code
 
-Biến transcript khóa học Udemy thành kho kiến thức cá nhân (SQLite). Đặc tả: [docs/SPEC.md](docs/SPEC.md).
+Repo để tạo, kiểm thử và dùng các skill cá nhân của Claude Code. Mỗi skill là một thư mục thật trong `.claude/skills/<skill>/`, đúng chỗ Claude Code đọc, nên mở Claude Code trong repo này là dùng thử được ngay. Muốn dùng một skill ở mọi thư mục thì `scripts/link_skills.py` tạo liên kết (junction trên Windows, symlink ở nơi khác) từ `~/.claude/skills/` về đây. Sửa trong repo là có hiệu lực ngay, không phải chép.
 
-Xuất Markdown sạch cho NotebookLM/LLM và tải thêm quiz, bài kiểm tra, tài liệu đính kèm của khóa. Phần trích xuất từ vựng/kiến thức bằng AI đã bỏ khỏi mã nguồn (bản cuối nằm trong lịch sử git, commit `a1d3bc5`).
+## Các skill
 
-Toàn bộ mã nằm trong skill `.claude/skills/udemy-learning/` (gọi tay bằng `/udemy-learning` trong Claude Code, hoặc chạy trực tiếp `udemy.py`). Dữ liệu (`data/`) và token (`config.local.yaml`) nằm ở thư mục bạn đứng khi chạy lệnh, không nằm trong thư mục skill.
+Claude Code chỉ đọc skill ở đúng một cấp, nên các nhóm dưới đây chỉ để phân loại, không phải thư mục.
 
-Trạng thái: đăng nhập Udemy, tải transcript + quiz + bài kiểm tra + tài liệu đính kèm, Clean Dataset, xuất Markdown cho NotebookLM. Toàn bộ chạy bằng Python, không cần AI.
+| Nhóm | Skill | Gọi | Việc làm |
+|---|---|---|---|
+| academy | [udemy-learning](.claude/skills/udemy-learning/README.md) | tay: `/udemy-learning` | Tải khóa Udemy (transcript, quiz, practice exam, tài liệu), xuất Markdown cho NotebookLM, làm quiz trong trình duyệt |
+| documents | [docs-to-md](.claude/skills/docs-to-md/README.vi.md) | tự động (bản Python) | Word / Excel / PDF / PowerPoint → Markdown, dùng khi cần bản Python hoặc sửa bộ chuyển đổi |
+| documents | docs-to-md-exe | tự động (mặc định trên Windows) | Như trên, bằng file exe đóng gói sẵn, không cần cài Python |
+| agent-workflow | project-state | tự động + hook | Giữ trạng thái làm việc qua các phiên trong `.claude/state/` |
+| agent-workflow | agent-orchestration, context-discipline, prompt-craft | tay | Tài liệu tham chiếu về điều phối agent, quản lý context, viết prompt ([hướng dẫn](docs/agent-skills.md)) |
 
-## Cài đặt
+"Tự động" nghĩa là model tự gọi khi yêu cầu khớp description; "tay" nghĩa là chỉ chạy khi bạn gõ `/<tên>` (`disable-model-invocation: true`).
 
-Yêu cầu Python 3.10–3.14.
+## Cấu trúc
+
+```
+.claude/skills/<skill>/      skill (SKILL.md, scripts, tests, tài liệu riêng)
+.claude/settings.json        hook của project-state cho repo này
+.claude/state/               trạng thái làm việc (STATE.md, DECISIONS.md)
+scripts/link_skills.py       liên kết skill lên ~/.claude/skills/
+docs/agent-skills.md         hướng dẫn nhóm agent-workflow
+tests/                       test dùng chung: frontmatter mọi skill, project-state, link_skills
+tests/bench/                 bộ benchmark agent (xem tests/bench/README.md)
+```
+
+## Dùng skill ở mọi thư mục (mức user)
 
 ```bash
-pip install -r .claude/skills/udemy-learning/requirements.txt
+python scripts/link_skills.py docs-to-md-exe project-state   # liên kết lên ~/.claude/skills/
+python scripts/link_skills.py --status                        # skill nào đang có ở mức user
 ```
 
-Playwright chỉ cần cho lệnh `login` và dùng Chrome hoặc Edge đã cài sẵn trên máy — không cần `playwright install`.
+Một bản chép cũ đang nằm ở `~/.claude/skills/<tên>` sẽ được giữ nguyên và báo `SKIP`. Thêm `--replace` để chuyển nó sang `~/.claude/skills-backup/` rồi tạo liên kết.
 
-## Lấy token Udemy
+project-state ở mức user còn cần đăng ký hook một lần: `python .claude/skills/project-state/scripts/install.py --user-hooks`. Sau đó, mở Claude Code ở thư mục chưa có state thì Claude sẽ hỏi một lần có bật không.
 
-**Dùng Udemy Business** (`<công-ty>.udemy.com`): trước khi login, tạo `config.local.yaml` với
+## Thêm một skill mới
 
-```yaml
-udemy:
-  base_url: https://<công-ty>.udemy.com
-```
-
-Token của portal Business khác token của www.udemy.com.
-
-### Cách 1 — tự động (khuyên dùng)
-
-```bash
-python .claude/skills/udemy-learning/udemy.py login
-```
-
-Một cửa sổ Chrome/Edge mở ra trang Udemy. Đăng nhập như bình thường (đăng nhập bằng mã gửi qua email hoạt động tốt; đăng nhập Google có thể bị chặn trong trình duyệt tự động). Khi đăng nhập xong, token được lưu vào `config.local.yaml` và cửa sổ tự đóng.
-
-Profile trình duyệt được giữ ở `data/.auth/`, nên khi token hết hạn (quan sát được khoảng 28 ngày) thường chỉ cần chạy lại `login` mà không phải nhập lại.
-
-### Cách 2 — thủ công
-
-1. Đăng nhập Udemy trên Chrome.
-2. Mở DevTools (F12) → tab **Application** → **Cookies** → `https://www.udemy.com`.
-3. Copy giá trị của cookie `access_token`.
-4. Sao chép `.claude/skills/udemy-learning/config.local.example.yaml` ra thư mục làm việc, đổi tên thành `config.local.yaml` và dán vào `access_token`.
-
-Hoặc đặt biến môi trường `UDEMY_ACCESS_TOKEN` (ghi đè giá trị trong file).
-
-> `access_token` có toàn quyền với tài khoản Udemy của bạn. Không commit `config.local.yaml`, không chia sẻ token.
-
-## Sử dụng
-
-```bash
-python .claude/skills/udemy-learning/udemy.py fetch                         # liệt kê khóa học đã đăng ký
-python .claude/skills/udemy-learning/udemy.py fetch <url|slug|id>           # tải caption tiếng Anh + quiz + bài kiểm tra + tài liệu đính kèm, rồi import
-python .claude/skills/udemy-learning/udemy.py fetch <url> --lang en,vi      # nhiều ngôn ngữ; --lang all = tất cả
-python .claude/skills/udemy-learning/udemy.py import data/input/<khóa>      # import file .vtt/.txt/.md tự đặt (tự làm sạch)
-python .claude/skills/udemy-learning/udemy.py clean <slug> [--force]        # làm sạch lại
-python .claude/skills/udemy-learning/udemy.py export notebooklm <slug>      # Markdown cho NotebookLM (--by chapter|course|lesson)
-python .claude/skills/udemy-learning/udemy.py stats
-```
-
-Trong Claude Code: `/udemy-learning fetch <url>` …
-
-File tải về nằm ở `data/input/<slug>/<locale>/NNN-<tên-bài>.vtt`, mỗi thư mục ngôn ngữ có `_manifest.json` riêng. Quiz và bài kiểm tra ở `data/input/<slug>/quizzes/NN-<tên>.json` (câu hỏi gốc, đáp án, giải thích; chỉ mục `_quizzes.json`); tài liệu đính kèm ở `data/input/<slug>/materials/` (link ngoài chỉ được ghi lại, không mở).
-Chỉ ngôn ngữ trong `--lang` (mặc định `en`) được tải; thư mục ngôn ngữ khác không bị đụng tới.
-
-Làm quiz: mở `.claude/skills/udemy-learning/quiz.html` bằng trình duyệt (hoặc gõ `/udemy-learning quiz`) (bấm đúp, hoặc Live Preview của VS Code), bấm "Chọn thư mục quizzes" và trỏ vào `data/input/<slug>/quizzes`. Mỗi quiz có hai cách làm: **Luyện tập** (chọn đáp án là hiện đúng/sai và giải thích ngay, dùng được cho cả Practice Exam; có thanh chọn câu bên trái, tô xanh/đỏ theo kết quả, để nhảy tới câu khác hoặc xem lại câu cũ) và **Làm bài** (quiz thường bấm "Kiểm tra đáp án" từng câu như Udemy; Practice Exam chấm cuối bài, có đồng hồ, đánh dấu câu, bảng số câu, thống kê theo miền D1–D5). Chạy hoàn toàn trong trình duyệt, không gửi dữ liệu đi.
-
-File tự đặt: `data/input/<khóa>/<lang>/bai-01.vtt` (hoặc đặt phẳng trong `data/input/<khóa>/`).
-Chạy lại `fetch`/`import` không tạo bản ghi trùng.
-
-Dữ liệu: `data/input` (raw, không bao giờ sửa) → `data/clean` (Clean Dataset JSON) → `data/export` (Markdown/JSON/CSV).
-Upload các file trong `data/export/notebooklm/<slug>/<lang>/` lên NotebookLM (Gemini Notebook).
-
-Chỉ dùng cho khóa học bạn đã đăng ký, phục vụ học tập cá nhân.
+1. Tạo `.claude/skills/<tên-skill>/SKILL.md`. `name` trong frontmatter phải trùng tên thư mục.
+2. Mở phiên Claude Code mới trong repo để thử.
+3. Thêm test cạnh skill (`.claude/skills/<tên-skill>/tests/`) và chạy `python -m pytest`.
+4. Khi đã ổn, chạy `python scripts/link_skills.py <tên-skill>` nếu muốn dùng ở mọi nơi.
 
 ## Test
 
 ```bash
-python -m pytest
+python -m pytest                                  # tests/ và test của udemy-learning
+python -m pytest .claude/skills/docs-to-md/tests  # docs-to-md (chạy riêng: có conftest riêng)
 ```
+
+Cài thư viện cho từng skill theo `requirements.txt` trong thư mục của skill đó.

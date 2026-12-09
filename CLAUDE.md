@@ -1,5 +1,18 @@
 # CLAUDE.md
 
+## This repo: personal Claude Code skills
+
+This repo is where the user creates, tests and keeps their personal Claude Code skills.
+
+- Every skill is a real folder `.claude/skills/<skill>/` (tracked in git); edit skills there. Claude Code reads skills one level deep only, so never nest folders under `.claude/skills/`; the groups (academy, documents, agent-workflow) exist only in README.md.
+- `~/.claude/skills/<skill>` entries for this repo's skills are links made by `python scripts/link_skills.py <name>`: editing here is live at user level, never copy a skill there.
+- A skill's `name` equals its folder name (`tests/test_skills_frontmatter.py` checks it).
+- Keep a skill self-contained: its scripts, tests, requirements and docs live in its folder. Runtime data and secrets stay in the user's work folder, never in the skill folder (udemy-learning: `data/`, `config.local.yaml` with the Udemy token, never read or print it).
+- Tests: `python -m pytest` from the root; `python -m pytest .claude/skills/docs-to-md/tests` separately.
+- Languages: skills and code comments in English; README and docs in Vietnamese; replies to the user in Vietnamese.
+
+## Coding guidelines
+
 Behavioral guidelines to reduce common LLM coding mistakes. Merge with project-specific instructions as needed.
 
 **Tradeoff:** These guidelines bias toward caution over speed. For trivial tasks, use judgment.

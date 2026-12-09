@@ -1,20 +1,18 @@
 # Project state
-updated: 2026-12-08
-head: 2d8ff60
+updated: 2026-12-09
+head: 049a604
 
 ## Goal & scope
-Personal Learning Base Builder: Udemy course transcripts, quizzes and attachments become clean Markdown for NotebookLM/LLMs (Python engine, now the manual skill `.claude/skills/udemy-learning`: `python .claude/skills/udemy-learning/udemy.py <cmd>` from the work folder, SQLite). AI extraction (vocab/knowledge) and the Claude-skill exporter were removed on purpose; do not rebuild them unprompted.
-Second track: an agent-productivity skill set under `.claude/skills/` that carries project state across sessions and encodes context, prompt and orchestration practice from the CCAR course. Now integrating the four skills into one engineering workflow (agent-orchestration as entry point, no 5th skill); only build what a benchmark shows is missing. Out of scope: other projects for now (workspace-local on purpose, for audit).
+Personal Claude Code skills lab: the user creates, tests and keeps their own skills here. Every skill is a real folder in `.claude/skills/<skill>/` (groups only in README: academy: udemy-learning; documents: docs-to-md, docs-to-md-exe; agent-workflow: project-state, agent-orchestration, context-discipline, prompt-craft); `scripts/link_skills.py <name>` junctions a skill into `~/.claude/skills/`. The former Learning Base Builder (Udemy engine) is now the academy skill udemy-learning; AI extraction and the Claude-skill exporter stay removed on purpose.
 
 ## Current state
-Ingestion pipeline is complete and unchanged: login, fetch, import, clean, export notebooklm, stats. CCAR (`certified-claude-architect-masterclass-2026`) is the only dev/test course.
-project-state (hooks + installer + structure lint) is the active skill; the three knowledge skills (context-discipline, prompt-craft, agent-orchestration) are manual references, now deduplicated with one owner per meaning. Benchmark harness in `tests/bench/` (committed T1-T8; H1-H6 uncommitted). Hooks are wired in `.claude/settings.json`.
+2026-12-09 (uncommitted): domain folders dropped at the user's request, all skills flat in .claude/skills (tracked). User-level junctions: docs-to-md, docs-to-md-exe, project-state (old copies backed up to ~/.claude/skills-backup/). project-state hooks: repo `.claude/settings.json` calls `.claude/skills/project-state/scripts/state_hook.py`; user hooks call `~/.claude/skills/project-state/...` (a link). Benchmark harness in `tests/bench/`.
 
 ## In progress
-- docs-to-md / docs-to-md-exe: .pptx support and trigger keywords committed as cf7a3e3; layout fixes in 7280e13 + 2d8ff60; all pushed to origin/master. Branch add-docs-to-md-skills was fully merged and deleted (2026-12-08). (decision in DECISIONS.md) Copies in ~/.claude/skills synced to it (user-level shadows project: re-sync after every change). Still open: AGPL vs MIT; silent excepts; same-stem overwrite.
+- docs-to-md / docs-to-md-exe: .pptx support and trigger keywords committed as cf7a3e3; layout fixes in 7280e13 + 2d8ff60; all pushed to origin/master. Branch add-docs-to-md-skills was fully merged and deleted (2026-12-08). (decision in DECISIONS.md) ~/.claude/skills entries are links to .claude/skills/ (no re-sync). Still open: AGPL vs MIT; silent excepts; same-stem overwrite.
 - 2026-12-08: .pptx layout fixes: generator default titles fall back to the filename; title-less slides take the first top-third text as title; footers dropped (footer/number/date placeholders, bottom-15% short text equal to the slide number or repeated on >= half the slides); XY-cut reading order (columns first, adjacent multi-column rows merged). Bug found on the way: PptxGenJS writes duplicate shape_ids, so shapes are matched by XML element. Verified: pytest 13 passed; real deck 221/221 runs kept, exe output == Python output; 25 cresco decks: only the repeated copyright footer (110) and 3 date placeholders dropped; exe 248/248. Exe rebuilt and both folders re-synced to ~/.claude/skills. Committed.
-- 2026-12-08: Udemy engine moved into the manual skill udemy-learning (decision in DECISIONS.md): engine/, quiz.html, config.yaml, example config, requirements and engine tests under .claude/skills/udemy-learning; launcher udemy.py; config split into skill defaults + work-folder data/token. Verified: 270 passed (curl_cffi installed, so test_udemy_client runs now); CLI from another folder writes only there. Uncommitted.
-- 2026-12-08: project-state is user-level too (decision in DECISIONS.md): ~/.claude/skills/project-state + user hooks `--user` in ~/.claude/settings.json; folders without state get a one-time offer, declines go to ~/.claude/project-state/optout.txt. Verified: 254 tests pass (7 new); real hook command silent in this repo, offers in a fresh folder, silent after optout. Uncommitted. Re-sync ~/.claude/skills/project-state after any change.
+- 2026-12-09: Skills lab layout (decision in DECISIONS.md): one flat .claude/skills/ (domain folders of 2026-12-08 dropped); scripts/link_skills.py only links to ~/.claude/skills; udemy docs, sample/ and old README live in .claude/skills/udemy-learning; new root README and a repo section in CLAUDE.md. Verified: pytest 273 passed + docs-to-md 13 passed; user junctions repointed (--status). Uncommitted.
+- 2026-12-08: project-state is user-level too (decision in DECISIONS.md): ~/.claude/skills/project-state + user hooks `--user` in ~/.claude/settings.json; folders without state get a one-time offer, declines go to ~/.claude/project-state/optout.txt. Verified: 254 tests pass (7 new); real hook command silent in this repo, offers in a fresh folder, silent after optout. Uncommitted. ~/.claude/skills/project-state is now a link, so no re-sync.
 - Integration plan reached Step 5 (final report): hard baseline passed 15/15 bare, so by the locked rule nothing is built for orchestration/prompt/context (details in DECISIONS.md).
 
 ## Next
@@ -45,5 +43,5 @@ project-state (hooks + installer + structure lint) is the active skill; the thre
 - Ask decisions with AskUserQuestion, not chat lists.
 
 ## Last session
-Integration grilling settled (Q1-Q11), audit and ownership consolidation done, benchmark harness, Stage A and the hard baseline run; the locked rule says build nothing for orchestration. Left: final report to the user and their decision.
-First thing next: nothing pending on docs-to-md; after any skill change, re-sync ~/.claude/skills. Then the integration final report (Next 1).
+2026-12-09: layout flattened; nested .claude/skills/<domain>/<skill> tested and rejected (user keeps flat). Integration grilling settled (Q1-Q11), audit and ownership consolidation done, benchmark harness, Stage A and the hard baseline run; the locked rule says build nothing for orchestration. Left: final report to the user and their decision.
+First thing next: user reviews and commits the flat .claude/skills layout; user-level skills are junctions (scripts/link_skills.py <name>), no manual syncing.
