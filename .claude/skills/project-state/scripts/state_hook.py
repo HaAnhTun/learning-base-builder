@@ -6,12 +6,18 @@ Subcommands, each reads the hook payload as JSON on stdin (except check):
   stop           block the stop once when STATE.md is outdated (files or commits changed since it was written),
                  over its line or character cap, off the template structure, or holds a secret
   pre-compact    print instructions that make the compaction summary keep the state
-  check          run by hand: print the line cap, structure, freshness and secret findings; always exits 0
+  track-bash     PreToolUse on Bash: note the command's start time in this session's journal
+  track          PostToolUse on Edit/Write/MultiEdit/NotebookEdit/Bash: journal the project files this session changed
+  check         run by hand: print the line cap, structure, freshness and secret findings; always exits 0
   optout         run by Claude when the user declines project-state for this folder: never offer it here again
 
 `--user` after a hook subcommand marks the user-level registration (~/.claude/settings.json), which runs in every
 folder: it stays silent where the project registers its own hooks, offers init once where there is no state, and
 otherwise behaves like the project hooks.
+
+`--track` after session-start opens a per-session journal; while it exists, stop judges only the files this session
+changed after its own last STATE.md write (several sessions can work on one project). Without it stop compares the
+whole working tree and the commits since `head:` against STATE.md.
 
 A hook must never break the session, so every failure path exits 0 silently.
 """
@@ -22,6 +28,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 from datetime import date, datetime
 from pathlib import Path
 
@@ -45,6 +52,12 @@ TAIL_MARK = "(end of this section cut to fit the size limit)\n\n"
 NOTE_SUBJECTS = 5
 NOTE_SUBJECT_CHARS = 72
 GIT_TIMEOUT_SECONDS = 4  # three git calls then fit the 15-second hook timeout
+# Per-session journal (several sessions on one project): `session-start --track` opens it, the tool hooks append the
+# project files this session changed and its own STATE.md writes, and stop then judges only this session's work.
+JOURNAL_DIR = "project-state-sessions"
+EDIT_TOOLS = ("Edit", "Write", "MultiEdit", "NotebookEdit")
+BASH_MTIME_SLACK = 0.5  # seconds: file times and the hook clock may round differently
+NAMED_FILES = 3
 
 SECRET_PATTERNS = [
     ("AWS access key", re.compile(r"AKIA[0-9A-Z]{16}")),
@@ -415,7 +428,102 @@ def _committed_work(project_dir, where, sha):
     return ahead if _project_paths((out or "").split("\0"), where[1]) else 0
 
 
-def stop_decision(payload, project_dir, marker_dir):
+def _session_key(payload):
+    return re.sub(r"[^A-Za-z0-9_.-]", "_", str(payload.get("session_id", "unknown")))
+
+
+def _journal_path(payload, journal_dir):
+    return Path(journal_dir) / f"{_session_key(payload)}.log"
+
+
+def _append(journal, kind, value, when=None):
+    with journal.open("a", encoding="utf-8") as f:
+        f.write(f"{time.time() if when is None else when:.6f}\t{kind}\t{value}\n")
+
+
+def _read_journal(journal):
+    """[(time, kind, value)] in write order; malformed lines are skipped."""
+    events = []
+    for line in (_read_text(journal) or "").splitlines():
+        parts = line.split("\t", 2)
+        try:
+            events.append((float(parts[0]), parts[1], parts[2]))
+        except (ValueError, IndexError):
+            continue
+    return events
+
+
+def start_journal(payload, journal_dir):
+    """Open this session's journal (kept on resume and compact, which reuse the session id)."""
+    journal = _journal_path(payload, journal_dir)
+    journal.parent.mkdir(parents=True, exist_ok=True)
+    journal.touch()
+
+
+def track_bash_start(payload, journal_dir):
+    """PreToolUse on Bash: note when the command starts, so its PostToolUse can tell which files it changed."""
+    journal = _journal_path(payload, journal_dir)
+    if journal.exists():
+        _append(journal, "bash-start", payload.get("tool_use_id", ""))
+
+
+def _classify(path, project_dir, prefix):
+    """("state", ...) for STATE.md, ("touch", project-relative path) for project work, None for anything else."""
+    try:
+        path, root = Path(path).resolve(), Path(project_dir).resolve()
+        rel = path.relative_to(root).as_posix()
+    except (OSError, ValueError):
+        return None
+    if rel == (STATE_REL / STATE_FILE).as_posix():
+        return "state", rel
+    return ("touch", rel) if _project_paths([prefix + rel], prefix) else None
+
+
+def track_tool(payload, project_dir, journal_dir):
+    """PostToolUse: record the project files this tool call changed and whether it wrote STATE.md. A Bash change is
+    dated by the file's own time, so the order of its file and STATE.md changes is the real one."""
+    journal = _journal_path(payload, journal_dir)
+    if not journal.exists():
+        return
+    tool, prefix, changes = payload.get("tool_name"), "", []
+    if tool in EDIT_TOOLS:
+        tool_input = payload.get("tool_input") or {}
+        target = tool_input.get("file_path") or tool_input.get("notebook_path")
+        changes = [(Path(project_dir) / target, None)] if target else []
+    elif tool == "Bash":
+        starts = [t for t, kind, value in _read_journal(journal)
+                  if kind == "bash-start" and value == payload.get("tool_use_id", "")]
+        where = _repo_location(project_dir)
+        if not starts or where is None:
+            return
+        prefix = where[1]
+        changes = [(p, m) for p in _worktree_changes(project_dir, where)
+                   if (m := _mtime(p)) >= starts[-1] - BASH_MTIME_SLACK]
+        state = Path(project_dir) / STATE_REL / STATE_FILE
+        try:  # counts only when it exists and changed after the start: no slack, no parent-directory time
+            state_time = state.stat().st_mtime
+        except OSError:
+            state_time = 0.0
+        if state_time >= starts[-1]:
+            changes.append((state, state_time))
+    for path, when in changes:
+        found = _classify(path, project_dir, prefix)
+        if found:
+            _append(journal, *found, when)
+
+
+def _own_unrecorded_work(journal):
+    """Project files this session changed after its last own STATE.md write, oldest first, each named once."""
+    events = _read_journal(journal)
+    last_state = max((t for t, kind, _ in events if kind == "state"), default=None)
+    names = []
+    for t, kind, value in events:
+        if kind == "touch" and (last_state is None or t > last_state) and value not in names:
+            names.append(value)
+    return names
+
+
+def stop_decision(payload, project_dir, marker_dir, journal_dir=None):
     if payload.get("stop_hook_active"):
         return None
     state_path = Path(project_dir) / STATE_REL / STATE_FILE
@@ -429,8 +537,7 @@ def stop_decision(payload, project_dir, marker_dir):
             "Possible secret in the committed state files: " + ", ".join(leaks) +
             ". Remove the value (refer to where it lives instead), then finish.")}
 
-    session = re.sub(r"[^A-Za-z0-9_.-]", "_", str(payload.get("session_id", "unknown")))
-    marker = Path(marker_dir) / session
+    marker = Path(marker_dir) / _session_key(payload)
     if marker.exists():
         return None
 
@@ -442,9 +549,17 @@ def stop_decision(payload, project_dir, marker_dir):
     structure = structure_problems(state_text)
     if structure:
         problems.append("STATE.md structure: " + "; ".join(structure) + ".")
-    where = _repo_location(project_dir)
+    journal = _journal_path(payload, journal_dir) if journal_dir else None
+    tracked = journal is not None and journal.exists()
+    where = None if tracked else _repo_location(project_dir)
     causes = []
-    if where is not None:
+    if tracked:
+        mine = _own_unrecorded_work(journal)
+        if mine:
+            more = f" and {len(mine) - NAMED_FILES} more" if len(mine) > NAMED_FILES else ""
+            causes.append(f"This session changed project files after it last wrote STATE.md "
+                          f"({', '.join(mine[:NAMED_FILES])}{more})")
+    elif where is not None:
         if _work_newer_than(project_dir, where, state_path.stat().st_mtime):
             causes.append("Files changed after STATE.md was last written")
         committed = _committed_work(project_dir, where, parse_meta(state_text).get("head"))
@@ -453,7 +568,8 @@ def stop_decision(payload, project_dir, marker_dir):
     if causes:
         problems.append(" and ".join(causes) + ": update .claude/state/STATE.md "
                         "(in progress, next, done, open questions, last session, `updated:` and `head:` lines) "
-                        "and log any decision in DECISIONS.md.")
+                        "and log any decision in DECISIONS.md. Re-read it first and change only this session's "
+                        "lines: other sessions may be working in this project too.")
     if not problems:
         return None
     try:
@@ -520,10 +636,20 @@ def main(argv, stdin, stdout):
                 if sub == "session-start" and not _opted_out(project_dir):
                     stdout.write(json.dumps(offer_init(project_dir)))
                 return 0
+        journal_dir = Path(tempfile.gettempdir()) / JOURNAL_DIR
+        if sub == "track-bash":
+            track_bash_start(payload, journal_dir)
+            return 0
+        if sub == "track":
+            track_tool(payload, project_dir, journal_dir)
+            return 0
         if sub == "session-start":
+            if "--track" in argv[1:]:
+                start_journal(payload, journal_dir)
             result = build_session_start(payload, project_dir, date.today())
         elif sub == "stop":
-            result = stop_decision(payload, project_dir, Path(tempfile.gettempdir()) / "project-state-nudged")
+            result = stop_decision(payload, project_dir, Path(tempfile.gettempdir()) / "project-state-nudged",
+                                   journal_dir)
         elif sub == "pre-compact":
             stdout.write(pre_compact_text())
             return 0

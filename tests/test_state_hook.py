@@ -1062,3 +1062,134 @@ def test_user_mode_injects_state_without_project_hooks(repo, monkeypatch):
 def test_user_mode_no_state_stop_and_precompact_silent(tmp_path, monkeypatch):
     for sub in ("stop", "pre-compact"):
         assert run_user(sub, tmp_path, optout=tmp_path / "o.txt", monkeypatch=monkeypatch) == ""
+
+
+# --- per-session tracking (several sessions on one project) ---------------------------------
+
+def tracked_session(repo, tmp_path, session="s1"):
+    """A session started with `session-start --track`: its journal exists, so stop judges only its own edits."""
+    journal = tmp_path / "j"
+    sh.start_journal({"session_id": session}, journal)
+    return journal
+
+
+def edit(repo, journal, rel, session="s1", content="x"):
+    """The file write an Edit tool call makes, then the PostToolUse record of it."""
+    path = repo / rel
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(content, encoding="utf-8")
+    sh.track_tool({"session_id": session, "tool_name": "Edit", "tool_input": {"file_path": str(path)}},
+                  repo, journal)
+
+
+def stop(repo, tmp_path, journal, session="s1"):
+    return sh.stop_decision({"session_id": session}, repo, tmp_path / "m", journal)
+
+
+def test_tracked_stop_ignores_files_another_session_changed(repo, tmp_path):
+    journal = tracked_session(repo, tmp_path)
+    state = write_state(repo)
+    age(state)
+    (repo / "theirs.py").write_text("x")  # written by a concurrent session, not recorded in s1's journal
+    assert stop(repo, tmp_path, journal) is None
+
+
+def test_tracked_stop_nudges_and_names_its_own_edit_after_its_last_state_write(repo, tmp_path):
+    journal = tracked_session(repo, tmp_path)
+    write_state(repo)
+    edit(repo, journal, "mine.py")
+    out = stop(repo, tmp_path, journal)
+    assert out["decision"] == "block" and "mine.py" in out["reason"]
+
+
+def test_tracked_stop_nudges_when_another_session_wrote_the_state_after_its_edit(repo, tmp_path):
+    journal = tracked_session(repo, tmp_path)
+    edit(repo, journal, "mine.py")
+    write_state(repo)  # a concurrent session rewrote STATE.md later: s1's work is still not recorded
+    assert stop(repo, tmp_path, journal)["decision"] == "block"
+
+
+def test_tracked_stop_silent_after_the_session_writes_the_state_itself(repo, tmp_path):
+    journal = tracked_session(repo, tmp_path)
+    write_state(repo)
+    edit(repo, journal, "mine.py")
+    edit(repo, journal, ".claude/state/STATE.md", content=state_text(head_sha=head(repo)))
+    assert stop(repo, tmp_path, journal) is None
+
+
+def test_tracked_stop_ignores_paths_outside_the_project_and_agent_worktrees(repo, tmp_path, tmp_path_factory):
+    journal = tracked_session(repo, tmp_path)
+    write_state(repo)
+    outside = tmp_path_factory.mktemp("elsewhere") / "note.md"
+    outside.write_text("x")
+    sh.track_tool({"session_id": "s1", "tool_name": "Write", "tool_input": {"file_path": str(outside)}}, repo, journal)
+    edit(repo, journal, ".claude/worktrees/w1/a.py")
+    assert stop(repo, tmp_path, journal) is None
+
+
+def test_tracked_bash_counts_only_files_changed_while_the_command_ran(repo, tmp_path):
+    journal = tracked_session(repo, tmp_path)
+    write_state(repo)
+    before = repo / "before.py"
+    before.write_text("x")
+    age(before)  # dirty, but changed before the command started (another session)
+    call = {"session_id": "s1", "tool_name": "Bash", "tool_use_id": "t1"}
+    sh.track_bash_start(call, journal)
+    (repo / "during.py").write_text("x")
+    sh.track_tool(call, repo, journal)
+    reason = stop(repo, tmp_path, journal)["reason"]
+    assert "during.py" in reason and "before.py" not in reason
+
+
+def test_tracked_bash_that_rewrites_the_state_counts_as_a_state_write(repo, tmp_path):
+    journal = tracked_session(repo, tmp_path)
+    state = write_state(repo)
+    edit(repo, journal, "mine.py")
+    call = {"session_id": "s1", "tool_name": "Bash", "tool_use_id": "t2"}
+    sh.track_bash_start(call, journal)
+    state.write_text(state_text(head_sha=head(repo)), encoding="utf-8")
+    sh.track_tool(call, repo, journal)
+    assert stop(repo, tmp_path, journal) is None
+
+
+def test_untracked_session_keeps_the_whole_tree_check(repo, tmp_path):
+    stale_dirty_repo(repo)  # no journal: hooks installed before tracking existed
+    assert stop(repo, tmp_path, tmp_path / "j")["decision"] == "block"
+
+
+def test_track_without_a_journal_records_nothing(repo, tmp_path):
+    (repo / "x.py").write_text("x")
+    sh.track_tool({"session_id": "s1", "tool_name": "Edit", "tool_input": {"file_path": str(repo / "x.py")}},
+                  repo, tmp_path / "j")
+    assert not (tmp_path / "j").exists()
+
+
+def test_main_session_start_opens_a_journal_only_with_track(repo, tmp_path, monkeypatch):
+    monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(repo))
+    monkeypatch.setattr(sh.tempfile, "gettempdir", lambda: str(tmp_path))
+    write_state(repo)
+    payload = json.dumps({"session_id": "plain", "source": "startup"})
+    sh.main(["session-start"], io.StringIO(payload), io.StringIO())
+    payload = json.dumps({"session_id": "tracked", "source": "startup"})
+    sh.main(["session-start", "--track"], io.StringIO(payload), io.StringIO())
+    journals = tmp_path / sh.JOURNAL_DIR
+    assert (journals / "tracked.log").exists() and not (journals / "plain.log").exists()
+
+
+def test_tracked_bash_without_a_state_file_records_no_state_write(repo, tmp_path):
+    journal = tracked_session(repo, tmp_path)
+    call = {"session_id": "s1", "tool_name": "Bash", "tool_use_id": "t3"}
+    sh.track_bash_start(call, journal)
+    (repo / "during.py").write_text("x")
+    sh.track_tool(call, repo, journal)
+    assert "state" not in [kind for _, kind, _ in sh._read_journal(sh._journal_path(call, journal))]
+
+
+def test_tracked_state_written_just_before_a_command_is_not_its_state_write(repo, tmp_path):
+    journal = tracked_session(repo, tmp_path)
+    edit(repo, journal, "mine.py")
+    write_state(repo)  # another session, a moment before the command (inside the file-time slack)
+    call = {"session_id": "s1", "tool_name": "Bash", "tool_use_id": "t4"}
+    sh.track_bash_start(call, journal)
+    sh.track_tool(call, repo, journal)
+    assert stop(repo, tmp_path, journal)["decision"] == "block"

@@ -155,8 +155,18 @@ def test_user_hooks_merge_into_user_settings(tmp_path):
     data = json.loads(path.read_text(encoding="utf-8"))
     assert data["model"] == "opus"
     script = str((SKILL / "scripts" / "state_hook.py").resolve())
-    for event, sub in (("SessionStart", "session-start"), ("Stop", "stop"), ("PreCompact", "pre-compact")):
+    for event, args in (("SessionStart", ["session-start", "--track"]), ("Stop", ["stop"]),
+                        ("PreCompact", ["pre-compact"]), ("PreToolUse", ["track-bash"]), ("PostToolUse", ["track"])):
         mine = ours(data["hooks"][event])
         assert len(mine) == 1
-        assert mine[0]["hooks"][0]["args"] == [script, sub, "--user"]
+        assert mine[0]["hooks"][0]["args"] == [script, *args, "--user"]
     assert len(data["hooks"]["Stop"]) == 2  # the foreign Stop hook is kept
+
+
+def test_registers_per_session_tracking_hooks(project):
+    inst.install(project, skill_dir=SKILL)
+    hooks = settings(project)["hooks"]
+    assert ours(hooks["SessionStart"])[0]["hooks"][0]["args"][1:] == ["session-start", "--track"]
+    pre, post = ours(hooks["PreToolUse"])[0], ours(hooks["PostToolUse"])[0]
+    assert pre["matcher"] == "Bash" and pre["hooks"][0]["args"][1] == "track-bash"
+    assert post["matcher"] == "Edit|Write|MultiEdit|NotebookEdit|Bash" and post["hooks"][0]["args"][1] == "track"

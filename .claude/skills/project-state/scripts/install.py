@@ -3,9 +3,9 @@
 
 Usage: python install.py [project_dir]                 state files + hooks in the project's .claude/settings.json
        python install.py --state-only [project_dir]  state files only (the user-level hooks cover the project)
-       python install.py --user-hooks                the three hooks, run as `<sub> --user`, in ~/.claude/settings.json
+       python install.py --user-hooks                the hooks, run as `<sub> --user`, in ~/.claude/settings.json
 
-Creates .claude/state/{STATE.md,DECISIONS.md} when missing, merges the three hooks into
+Creates .claude/state/{STATE.md,DECISIONS.md} when missing, merges its hooks into
 .claude/settings.json without touching other keys, and writes the working-agreement block into CLAUDE.md.
 Safe to run again: it replaces its own entries and never overwrites existing state.
 """
@@ -19,10 +19,13 @@ from pathlib import Path
 SKILL_DIR = Path(__file__).resolve().parent.parent
 BLOCK_RE = re.compile(r"<!-- project-state:begin -->.*?<!-- project-state:end -->", re.S)
 HOOK_SCRIPT = "${CLAUDE_PROJECT_DIR}/.claude/skills/project-state/scripts/state_hook.py"
-HOOKS = {
-    "SessionStart": ("startup|resume|clear|compact", "session-start"),
-    "Stop": (None, "stop"),
-    "PreCompact": (None, "pre-compact"),
+HOOKS = {  # event: (matcher, arguments after the script)
+    "SessionStart": ("startup|resume|clear|compact", ["session-start", "--track"]),
+    "Stop": (None, ["stop"]),
+    "PreCompact": (None, ["pre-compact"]),
+    # per-session tracking, so stop judges only this session's own edits when several sessions share the project
+    "PreToolUse": ("Bash", ["track-bash"]),
+    "PostToolUse": ("Edit|Write|MultiEdit|NotebookEdit|Bash", ["track"]),
 }
 
 
@@ -50,9 +53,9 @@ def _merge_settings(path, script=HOOK_SCRIPT, extra_args=()):
     else:
         data = {}
     hooks = data.setdefault("hooks", {})
-    for event, (matcher, sub) in HOOKS.items():
+    for event, (matcher, sub_args) in HOOKS.items():
         entries = [e for e in hooks.get(event, []) if not _is_ours(e)]
-        args = [script, sub, *extra_args]
+        args = [script, *sub_args, *extra_args]
         entry = {"hooks": [{"type": "command", "command": "python", "args": args, "timeout": 15}]}
         if matcher:
             entry = {"matcher": matcher, **entry}
