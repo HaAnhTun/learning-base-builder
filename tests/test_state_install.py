@@ -170,3 +170,39 @@ def test_registers_per_session_tracking_hooks(project):
     pre, post = ours(hooks["PreToolUse"])[0], ours(hooks["PostToolUse"])[0]
     assert pre["matcher"] == "Bash" and pre["hooks"][0]["args"][1] == "track-bash"
     assert post["matcher"] == "Edit|Write|MultiEdit|NotebookEdit|Bash" and post["hooks"][0]["args"][1] == "track"
+
+
+def test_kiro_install_writes_hook_file_steering_and_state_but_no_claude_files(project):
+    inst.install(project, skill_dir=SKILL, kiro=True)
+    data = json.loads((project / ".kiro" / "hooks" / "project-state.json").read_text(encoding="utf-8"))
+    assert data["version"] == "v1"
+    triggers = [(h["trigger"], h.get("matcher")) for h in data["hooks"]]
+    assert triggers == [("SessionStart", None), ("Stop", None), ("PreToolUse", "shell"),
+                        ("PostToolUse", "write"), ("PostToolUse", "shell")]
+    commands = [h["action"]["command"] for h in data["hooks"]]
+    assert all("state_hook.py" in c and c.endswith("--kiro") for c in commands)
+    assert "session-start --track --kiro" in commands[0]
+    steering = (project / ".kiro" / "steering" / "project-state.md").read_text(encoding="utf-8")
+    assert steering.startswith("---\ninclusion: always\n---\n") and ".claude/state/STATE.md" in steering
+    assert (project / ".claude" / "state" / "STATE.md").exists()
+    assert not (project / ".claude" / "settings.json").exists() and not (project / "CLAUDE.md").exists()
+
+
+def test_kiro_install_keeps_other_hook_files_and_is_idempotent(project):
+    other = project / ".kiro" / "hooks" / "lint.json"
+    other.parent.mkdir(parents=True)
+    other.write_text("{}")
+    inst.install(project, skill_dir=SKILL, kiro=True)
+    first = (project / ".kiro" / "hooks" / "project-state.json").read_text(encoding="utf-8")
+    inst.install(project, skill_dir=SKILL, kiro=True)
+    assert (project / ".kiro" / "hooks" / "project-state.json").read_text(encoding="utf-8") == first
+    assert other.read_text() == "{}"
+
+
+def test_kiro_steering_carries_the_update_procedure(project):
+    inst.install(project, skill_dir=SKILL, kiro=True)
+    steering = (project / ".kiro" / "steering" / "project-state.md").read_text(encoding="utf-8")
+    for needle in ("Re-read", "this session's", "`updated:`", "`head:`", "evidence", "DECISIONS.md",
+                   "Last session", "state_hook.py\" check"):
+        assert needle in steering, needle
+    assert "${" not in steering and "<" not in steering.replace("<!--", "")

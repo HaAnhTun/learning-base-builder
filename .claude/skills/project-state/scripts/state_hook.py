@@ -19,6 +19,9 @@ otherwise behaves like the project hooks.
 changed after its own last STATE.md write (several sessions can work on one project). Without it stop compares the
 whole working tree and the commits since `head:` against STATE.md.
 
+`--kiro` marks hooks registered for Kiro (.kiro/hooks/project-state.json): session-start prints plain text, and a stop
+nudge goes to stderr with exit code 1, which Kiro hands to the agent.
+
 A hook must never break the session, so every failure path exits 0 silently.
 """
 import codecs
@@ -55,7 +58,9 @@ GIT_TIMEOUT_SECONDS = 4  # three git calls then fit the 15-second hook timeout
 # Per-session journal (several sessions on one project): `session-start --track` opens it, the tool hooks append the
 # project files this session changed and its own STATE.md writes, and stop then judges only this session's work.
 JOURNAL_DIR = "project-state-sessions"
-EDIT_TOOLS = ("Edit", "Write", "MultiEdit", "NotebookEdit")
+EDIT_TOOLS = ("Edit", "Write", "MultiEdit", "NotebookEdit",
+              "fs_write", "fsWrite", "write", "fs_append", "str_replace", "delete_file")  # the second row is Kiro's
+SHELL_TOOLS = ("Bash", "execute_bash", "execute_cmd", "shell")  # Kiro sends no tool_use_id: start and end pair in order
 BASH_MTIME_SLACK = 0.5  # seconds: file times and the hook clock may round differently
 NAMED_FILES = 3
 
@@ -488,9 +493,9 @@ def track_tool(payload, project_dir, journal_dir):
     tool, prefix, changes = payload.get("tool_name"), "", []
     if tool in EDIT_TOOLS:
         tool_input = payload.get("tool_input") or {}
-        target = tool_input.get("file_path") or tool_input.get("notebook_path")
+        target = tool_input.get("file_path") or tool_input.get("notebook_path") or tool_input.get("path")
         changes = [(Path(project_dir) / target, None)] if target else []
-    elif tool == "Bash":
+    elif tool in SHELL_TOOLS:
         starts = [t for t, kind, value in _read_journal(journal)
                   if kind == "bash-start" and value == payload.get("tool_use_id", "")]
         where = _repo_location(project_dir)
@@ -612,7 +617,17 @@ def _read_payload(stdin):
     return raw.decode("utf-8", errors="replace") if isinstance(raw, bytes) else raw
 
 
-def main(argv, stdin, stdout):
+def _kiro_output(result, stdout, stderr):
+    """Kiro adds SessionStart stdout to the agent context as plain text and sends a failing hook's stderr to the
+    agent; it has no JSON hook output and no way to block a stop, so the stop nudge is an error message."""
+    if "hookSpecificOutput" in result:
+        stdout.write(result["hookSpecificOutput"]["additionalContext"])
+        return 0
+    stderr.write(result["reason"])
+    return 1
+
+
+def main(argv, stdin, stdout, stderr=None):
     try:
         sub = argv[0] if argv else ""
         if sub == "check":  # run by hand: no hook payload, so never wait on stdin
@@ -655,6 +670,8 @@ def main(argv, stdin, stdout):
             return 0
         else:
             return 0
+        if result and "--kiro" in argv[1:]:
+            return _kiro_output(result, stdout, stderr or sys.stderr)
         if result:
             stdout.write(json.dumps(result))
     except Exception:  # a hook must never break the session

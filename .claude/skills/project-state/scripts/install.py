@@ -4,6 +4,7 @@
 Usage: python install.py [project_dir]                 state files + hooks in the project's .claude/settings.json
        python install.py --state-only [project_dir]  state files only (the user-level hooks cover the project)
        python install.py --user-hooks                the hooks, run as `<sub> --user`, in ~/.claude/settings.json
+       python install.py --kiro [project_dir]        state files + .kiro/hooks/project-state.json + a steering file
 
 Creates .claude/state/{STATE.md,DECISIONS.md} when missing, merges its hooks into
 .claude/settings.json without touching other keys, and writes the working-agreement block into CLAUDE.md.
@@ -77,6 +78,50 @@ def _write_claude_md(path, block):
     path.write_text(text, encoding="utf-8")
 
 
+KIRO_HOOKS = [  # (trigger, matcher, arguments after the script); Kiro has no PreCompact
+    ("SessionStart", None, ["session-start", "--track"]),
+    ("Stop", None, ["stop"]),
+    ("PreToolUse", "shell", ["track-bash"]),
+    ("PostToolUse", "write", ["track"]),
+    ("PostToolUse", "shell", ["track"]),
+]
+
+
+def _kiro_script(project_dir, skill_dir):
+    """The hook script as Kiro runs it from the project root: relative when the skill is inside the project."""
+    script = (Path(skill_dir) / "scripts" / "state_hook.py").resolve()
+    try:
+        return script.relative_to(Path(project_dir).resolve()).as_posix()
+    except ValueError:
+        return script.as_posix()
+
+
+def _write_kiro(project_dir, skill_dir):
+    """Kiro reads hooks from .kiro/hooks/*.json and always-on instructions from .kiro/steering/*.md; this owns
+    only its own file in each folder."""
+    script = _kiro_script(project_dir, skill_dir)
+    hooks = []
+    for trigger, matcher, args in KIRO_HOOKS:
+        hook = {"name": f"project-state {args[0]}", "trigger": trigger}
+        if matcher:
+            hook["matcher"] = matcher
+        command = 'python "{}" {} --kiro'.format(script, " ".join(args))
+        hook["action"] = {"type": "command", "command": command}
+        hook["timeout"] = 15
+        hooks.append(hook)
+    hook_file = project_dir / ".kiro" / "hooks" / "project-state.json"
+    hook_file.parent.mkdir(parents=True, exist_ok=True)
+    hook_file.write_text(json.dumps({"version": "v1", "hooks": hooks}, indent=2) + "\n", encoding="utf-8")
+    block = (Path(skill_dir) / "assets" / "CLAUDE-block.md").read_text(encoding="utf-8")
+    body = "\n".join(line for line in block.strip().splitlines() if not line.startswith("<!-- project-state:"))
+    # Kiro may not load the skill itself, so the always-on steering carries its update procedure too
+    update = (Path(skill_dir) / "assets" / "KIRO-update.md").read_text(encoding="utf-8")
+    body += "\n" + update.replace("{script}", script).rstrip()
+    steering = project_dir / ".kiro" / "steering" / "project-state.md"
+    steering.parent.mkdir(parents=True, exist_ok=True)
+    steering.write_text("---\ninclusion: always\n---\n" + body + "\n", encoding="utf-8")
+
+
 def install_user_hooks(settings_path=None):
     """Register the hooks for every folder: an absolute script path, each call marked `--user`."""
     settings_path = Path(settings_path or Path.home() / ".claude" / "settings.json")
@@ -84,9 +129,9 @@ def install_user_hooks(settings_path=None):
     return settings_path
 
 
-def install(project_dir, skill_dir=SKILL_DIR, hooks=True):
+def install(project_dir, skill_dir=SKILL_DIR, hooks=True, kiro=False):
     project_dir, skill_dir = Path(project_dir), Path(skill_dir)
-    if hooks:
+    if hooks and not kiro:
         _merge_settings(project_dir / ".claude" / "settings.json")  # validates first; nothing else written if it raises
 
     state_dir = project_dir / ".claude" / "state"
@@ -100,6 +145,9 @@ def install(project_dir, skill_dir=SKILL_DIR, hooks=True):
     decisions = state_dir / "DECISIONS.md"
     if not decisions.exists():
         decisions.write_text((assets / "DECISIONS.template.md").read_text(encoding="utf-8"), encoding="utf-8")
+    if kiro:
+        _write_kiro(project_dir, skill_dir)
+        return
     _write_claude_md(project_dir / "CLAUDE.md", (assets / "CLAUDE-block.md").read_text(encoding="utf-8"))
     script = project_dir / HOOK_SCRIPT.replace("${CLAUDE_PROJECT_DIR}/", "")
     if hooks and not script.is_file():  # the registered hooks would fail to start; installing still succeeded
@@ -115,7 +163,7 @@ if __name__ == "__main__":
             print(f"project-state user-level hooks installed in {install_user_hooks()}")
             sys.exit(0)
         target = positional[0] if positional else "."
-        install(target, hooks="--state-only" not in flags)
+        install(target, hooks="--state-only" not in flags, kiro="--kiro" in flags)
     except ValueError as exc:
         sys.exit(str(exc))
     print(f"project-state installed in {Path(target).resolve()}")

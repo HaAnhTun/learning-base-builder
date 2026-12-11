@@ -1193,3 +1193,54 @@ def test_tracked_state_written_just_before_a_command_is_not_its_state_write(repo
     sh.track_bash_start(call, journal)
     sh.track_tool(call, repo, journal)
     assert stop(repo, tmp_path, journal)["decision"] == "block"
+
+
+# --- Kiro profile (`--kiro`) --------------------------------------------------------------------
+
+def run_kiro(argv, payload, monkeypatch, repo, tmp_path):
+    monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(repo))
+    monkeypatch.setattr(sh.tempfile, "gettempdir", lambda: str(tmp_path))
+    out, err = io.StringIO(), io.StringIO()
+    code = sh.main(argv, io.StringIO(json.dumps(payload)), out, err)
+    return code, out.getvalue(), err.getvalue()
+
+
+def test_kiro_session_start_prints_plain_text_context(repo, tmp_path, monkeypatch):
+    write_state(repo)
+    code, out, _ = run_kiro(["session-start", "--track", "--kiro"], {"session_id": "k1"}, monkeypatch, repo, tmp_path)
+    assert code == 0 and out.startswith("PROJECT STATE") and "## Next" in out
+    assert (tmp_path / sh.JOURNAL_DIR / "k1.log").exists()
+
+
+def test_kiro_stop_sends_the_nudge_on_stderr_with_a_non_zero_exit(repo, tmp_path, monkeypatch):
+    stale_dirty_repo(repo)
+    code, out, err = run_kiro(["stop", "--kiro"], {"session_id": "k1"}, monkeypatch, repo, tmp_path)
+    assert code == 1 and out == "" and "STATE.md" in err
+
+
+def test_kiro_stop_is_silent_with_exit_zero_when_nothing_is_due(repo, tmp_path, monkeypatch):
+    write_state(repo)
+    git(repo, "add", ".")
+    git(repo, "commit", "-q", "-m", "state")
+    assert run_kiro(["stop", "--kiro"], {"session_id": "k1"}, monkeypatch, repo, tmp_path) == (0, "", "")
+
+
+@pytest.mark.parametrize("tool,field", [("fs_write", "path"), ("str_replace", "path"), ("write", "file_path"),
+                                        ("fs_append", "path")])
+def test_kiro_write_tools_are_tracked(repo, tmp_path, tool, field):
+    journal = tracked_session(repo, tmp_path)
+    write_state(repo)
+    (repo / "mine.py").write_text("x")
+    sh.track_tool({"session_id": "s1", "tool_name": tool, "tool_input": {field: str(repo / "mine.py")}},
+                  repo, journal)
+    assert "mine.py" in stop(repo, tmp_path, journal)["reason"]
+
+
+def test_kiro_shell_without_a_tool_use_id_pairs_start_and_end_in_order(repo, tmp_path):
+    journal = tracked_session(repo, tmp_path)
+    write_state(repo)
+    call = {"session_id": "s1", "tool_name": "execute_bash", "tool_input": {"command": "touch during.py"}}
+    sh.track_bash_start(call, journal)
+    (repo / "during.py").write_text("x")
+    sh.track_tool(call, repo, journal)
+    assert "during.py" in stop(repo, tmp_path, journal)["reason"]
