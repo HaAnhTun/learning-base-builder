@@ -17,21 +17,49 @@ log = get_logger("render_excel")
 # Block renderers
 # ─────────────────────────────────────────────────────────────────────────────
 
+import re
+
+_LIST_ITEM_RE = re.compile(r'^([-*+]|\d{1,9}[.)])(\s|$)')
+_THEMATIC_RE = re.compile(r'^\s*([-*_=])(\s*\1){2,}\s*$')
+
+
 def _clean_cell(value):
-    """
-    Strip Excel-leak artifacts from a single cell:
-      - `_x000D_` and its escaped variant `\\_x000D\\_` → `<br>` (Excel CR)
-      - Literal `00:00:00` → empty (Excel default time on blank cells)
-      - Trim outer whitespace
-    """
+    """Plain cell text: `_x000D_` (Excel CR) becomes a newline, outer space trimmed."""
     s = '' if value is None else str(value)
-    if not s:
-        return ''
-    s = s.replace('\\_x000D\\_', '<br>').replace('_x000D_', '<br>')
-    s = s.strip()
-    if s == '00:00:00':
-        return ''
+    return s.replace('_x000D_', '\n').strip()
+
+
+def _escape_inline(s):
+    """Escape characters that would start Markdown formatting or raw HTML."""
+    s = s.replace('\\', '\\\\')
+    for ch in '`*_<|':
+        s = s.replace(ch, '\\' + ch)
+    if re.search(r'\]\s*[(\[:]', s):  # only link-like brackets need escaping
+        s = s.replace('[', '\\[').replace(']', '\\]')
     return s
+
+
+def _escape_cell(value):
+    """Table cell: inline escapes, newlines become <br>."""
+    s = _escape_inline(_clean_cell(value))
+    if s.startswith(('#', '>')):
+        s = '\\' + s
+    return s.replace('\n', '<br>')
+
+
+def _escape_line(line):
+    """One line of text outside a table: also neutralise block markers at its start."""
+    s = _escape_inline(line.strip())
+    if _THEMATIC_RE.match(s) or s.startswith(('#', '>', '=', '-', '+', '~~~')):
+        return '\\' + s
+    m = re.match(r'^(\d{1,9})([.)])(\s|$)', s)
+    if m:
+        return m.group(1) + '\\' + s[len(m.group(1)):]
+    return s
+
+
+def _escape_heading(text):
+    return _escape_inline(text.replace('\n', ' ').strip())
 
 
 def _drop_empty_columns(headers, rows):
@@ -48,9 +76,9 @@ def _drop_empty_columns(headers, rows):
     norm_rows = []
     for row in rows:
         padded = list(row) + [''] * max(0, n - len(row))
-        norm_rows.append([_clean_cell(c) for c in padded[:n]])
+        norm_rows.append([_escape_cell(c) for c in padded[:n]])
 
-    norm_headers = [_clean_cell(h) for h in headers]
+    norm_headers = [_escape_cell(h) for h in headers]
 
     keep = []
     for c in range(n):
@@ -92,24 +120,18 @@ def _render_table(block):
 
 def _render_kv_table(block):
     """
-    Render a 'kv-table' block as a 2-col MD table.
-    First row acts as header (with --- separator), subsequent rows are data.
+    Render a 'kv-table' block as a 2-col MD table. Every row is a pair, so the
+    header row Markdown requires is left empty.
     """
     rows = block.get('rows', [])
     if not rows:
         return ''
 
-    lines = []
-    first = rows[0]
-    padded_first = list(first) + [''] * max(0, 2 - len(first))
-    lines.append('| '
-                 + ' | '.join(_clean_cell(c) for c in padded_first[:2])
-                 + ' |')
-    lines.append('| --- | --- |')
-    for row in rows[1:]:
+    lines = ['|  |  |', '| --- | --- |']
+    for row in rows:
         padded = list(row) + [''] * max(0, 2 - len(row))
         lines.append('| '
-                     + ' | '.join(_clean_cell(c) for c in padded[:2])
+                     + ' | '.join(_escape_cell(c) for c in padded[:2])
                      + ' |')
 
     return '\n'.join(lines)
@@ -118,27 +140,44 @@ def _render_kv_table(block):
 def _render_code(block):
     """Render a 'code' block as fenced code block."""
     content = block.get('content', '')
-    return '```\n' + content + '\n```'
+    longest = max((len(m) for m in re.findall(r'`+', content)), default=0)
+    fence = '`' * max(3, longest + 1)
+    return f'{fence}\n{content}\n{fence}'
 
 
 def _render_list(block):
-    """Render a 'list' block — items preserved as-is."""
-    items = block.get('items', [])
-    return '\n'.join(items)
+    """Render a 'list' block: one item per line (hard line breaks). Markdown
+    markers (-, *, 1.) are kept as list syntax; other markers (・, ①, A)) stay
+    as written."""
+    out = []
+    for item in block.get('items', []):
+        for n, part in enumerate(_clean_cell(item).split('\n')):
+            m = _LIST_ITEM_RE.match(part.strip()) if n == 0 else None
+            if m:
+                out.append(m.group(1) + ' ' + _escape_inline(part.strip()[m.end():].strip()))
+            elif part.strip():
+                out.append(('  ' if n else '') + _escape_line(part))
+    return '  \n'.join(out)
 
 
 def _render_text(block):
-    """Render a 'text' block with indentation."""
+    """Render a 'text' block: one paragraph, one line per row, joined by hard
+    line breaks. Indentation is relative to the block's least indented row;
+    the first line is never indented 4+ spaces (that would make a code block).
+    """
     lines_data = block.get('lines', [])
+    if not lines_data:
+        return ''
+    base = min(line.get('indent', 0) for line in lines_data)
     output = []
     for line in lines_data:
-        indent = line.get('indent', 0)
-        content = line.get('content', '')
-        prefix = '  ' * indent
-        # Preserve embedded newlines with correct indentation
-        content = content.replace('\n', '\n' + prefix)
-        output.append(f'{prefix}{content}')
-    return '\n'.join(output)
+        prefix = '  ' * (line.get('indent', 0) - base)
+        for part in _clean_cell(line.get('content', '')).split('\n'):
+            if part.strip():
+                output.append(prefix + _escape_line(part))
+    if output:
+        output[0] = output[0].lstrip()
+    return '  \n'.join(output)
 
 
 _DIAGRAM_PLACEHOLDER = '> *[Excel: section contains diagrams/images/shapes - not auto-convertible]*'
@@ -183,7 +222,7 @@ def _render_mixed(block, sheet_name=''):
         rendered = _render_block(seg, sheet_name)
         if rendered:
             parts.append(rendered)
-    return '\n'.join(parts)
+    return '\n\n'.join(parts)
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -218,7 +257,7 @@ def _render_sheet(sheet_ir, sheet_name=''):
         hashes = '#' * level
 
         if title:
-            parts.append(f'{hashes} {title}')
+            parts.append(f'{hashes} {_escape_heading(title)}')
             parts.append('')
 
         # Blocks (image blocks interleaved at correct row positions)
@@ -236,7 +275,7 @@ def _render_sheet(sheet_ir, sheet_name=''):
             sub_hashes = '#' * sub_level
 
             if sub_title:
-                parts.append(f'{sub_hashes} {sub_title}')
+                parts.append(f'{sub_hashes} {_escape_heading(sub_title)}')
                 parts.append('')
 
             _render_blocks(subsec.get('blocks', []), parts, sheet_name)
@@ -269,12 +308,12 @@ def render_ir(ir):
         title = title[:-5]
 
     md = []
-    md.append(f'# {title}')
+    md.append(f'# {_escape_heading(title)}')
     md.append('')
 
     for sheet in ir.get('sheets', []):
         sheet_name = sheet.get('name', 'Sheet')
-        md.append(f'## {sheet_name}')
+        md.append(f'## {_escape_heading(sheet_name)}')
         md.append('')
 
         sheet_parts = _render_sheet(sheet, sheet_name)

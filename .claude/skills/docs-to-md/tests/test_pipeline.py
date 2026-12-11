@@ -314,7 +314,7 @@ def test_shapes_follow_output_dir(samples: Path, tmp_path: Path, monkeypatch) ->
 
     seen = {}
 
-    def fake_extract(xlsx_path, out_root=None):
+    def fake_extract(xlsx_path, out_root=None, stem=None):
         seen["out_root"] = out_root
         return []
 

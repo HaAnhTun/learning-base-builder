@@ -1,17 +1,17 @@
 # Project state
-updated: 2026-12-09
-head: 049a604
+updated: 2026-12-11
+head: 61e168a
 
 ## Goal & scope
 Personal Claude Code skills lab: the user creates, tests and keeps their own skills here. Every skill is a real folder in `.claude/skills/<skill>/` (groups only in README: academy: udemy-learning; documents: docs-to-md, docs-to-md-exe; agent-workflow: project-state, agent-orchestration, context-discipline, prompt-craft); `scripts/link_skills.py <name>` junctions a skill into `~/.claude/skills/`. The former Learning Base Builder (Udemy engine) is now the academy skill udemy-learning; AI extraction and the Claude-skill exporter stay removed on purpose.
 
 ## Current state
-2026-12-09 (uncommitted): domain folders dropped at the user's request, all skills flat in .claude/skills (tracked). User-level junctions: docs-to-md, docs-to-md-exe, project-state (old copies backed up to ~/.claude/skills-backup/). project-state hooks: repo `.claude/settings.json` calls `.claude/skills/project-state/scripts/state_hook.py`; user hooks call `~/.claude/skills/project-state/...` (a link). Benchmark harness in `tests/bench/`.
+2026-12-09 (committed 61e168a): domain folders dropped at the user's request, all skills flat in .claude/skills (tracked). User-level junctions: docs-to-md, docs-to-md-exe, project-state (old copies backed up to ~/.claude/skills-backup/). project-state hooks: repo `.claude/settings.json` calls `.claude/skills/project-state/scripts/state_hook.py`; user hooks call `~/.claude/skills/project-state/...` (a link). Benchmark harness in `tests/bench/`.
 
 ## In progress
-- docs-to-md / docs-to-md-exe: .pptx support and trigger keywords committed as cf7a3e3; layout fixes in 7280e13 + 2d8ff60; all pushed to origin/master. Branch add-docs-to-md-skills was fully merged and deleted (2026-12-08). (decision in DECISIONS.md) ~/.claude/skills entries are links to .claude/skills/ (no re-sync). Still open: AGPL vs MIT; silent excepts; same-stem overwrite.
+- docs-to-md / docs-to-md-exe: .pptx support and trigger keywords committed as cf7a3e3; layout fixes in 7280e13 + 2d8ff60; all pushed to origin/master. Branch add-docs-to-md-skills was fully merged and deleted (2026-12-08). (decision in DECISIONS.md) ~/.claude/skills entries are links to .claude/skills/ (no re-sync). Still open: AGPL vs MIT; silent excepts. 2026-12-11 xlsx bug hunt (3 subagents) then fixed (uncommitted): ~25 Excel/CLI bugs, tests/test_excel_fixes.py, exe rebuilt (same pinned libs). Verified: docs-to-md 52 passed, root 273 passed; 16 real cresco xlsx: coverage 99.7% -> 100%, table glued to text 127 -> 0, exe output == Python output; an independent verifier subagent re-ran all repros (3 regressions + rounding found, fixed, re-checked). Heuristics in DECISIONS.md.
 - 2026-12-08: .pptx layout fixes: generator default titles fall back to the filename; title-less slides take the first top-third text as title; footers dropped (footer/number/date placeholders, bottom-15% short text equal to the slide number or repeated on >= half the slides); XY-cut reading order (columns first, adjacent multi-column rows merged). Bug found on the way: PptxGenJS writes duplicate shape_ids, so shapes are matched by XML element. Verified: pytest 13 passed; real deck 221/221 runs kept, exe output == Python output; 25 cresco decks: only the repeated copyright footer (110) and 3 date placeholders dropped; exe 248/248. Exe rebuilt and both folders re-synced to ~/.claude/skills. Committed.
-- 2026-12-09: Skills lab layout (decision in DECISIONS.md): one flat .claude/skills/ (domain folders of 2026-12-08 dropped); scripts/link_skills.py only links to ~/.claude/skills; udemy docs, sample/ and old README live in .claude/skills/udemy-learning; new root README and a repo section in CLAUDE.md. Verified: pytest 273 passed + docs-to-md 13 passed; user junctions repointed (--status). Uncommitted.
+- 2026-12-09: Skills lab layout (decision in DECISIONS.md): one flat .claude/skills/ (domain folders of 2026-12-08 dropped); scripts/link_skills.py only links to ~/.claude/skills; udemy docs, sample/ and old README live in .claude/skills/udemy-learning; new root README and a repo section in CLAUDE.md. Verified: pytest 273 passed + docs-to-md 13 passed; user junctions repointed (--status). Committed 61e168a.
 - 2026-12-08: project-state is user-level too (decision in DECISIONS.md): ~/.claude/skills/project-state + user hooks `--user` in ~/.claude/settings.json; folders without state get a one-time offer, declines go to ~/.claude/project-state/optout.txt. Verified: 254 tests pass (7 new); real hook command silent in this repo, offers in a fresh folder, silent after optout. Uncommitted. ~/.claude/skills/project-state is now a link, so no re-sync.
 - Integration plan reached Step 5 (final report): hard baseline passed 15/15 bare, so by the locked rule nothing is built for orchestration/prompt/context (details in DECISIONS.md).
 
@@ -44,4 +44,4 @@ Personal Claude Code skills lab: the user creates, tests and keeps their own ski
 
 ## Last session
 2026-12-09: layout flattened; nested .claude/skills/<domain>/<skill> tested and rejected (user keeps flat). Integration grilling settled (Q1-Q11), audit and ownership consolidation done, benchmark harness, Stage A and the hard baseline run; the locked rule says build nothing for orchestration. Left: final report to the user and their decision.
-First thing next: user reviews and commits the flat .claude/skills layout; user-level skills are junctions (scripts/link_skills.py <name>), no manual syncing.
+First thing next: layout committed (61e168a); user-level skills are junctions (scripts/link_skills.py <name>), no manual syncing.

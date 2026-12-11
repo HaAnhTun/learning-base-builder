@@ -64,13 +64,13 @@ Output goes to `./outputs/` relative to the current working directory unless `-o
 | `--parse-only` | all | off | Stop after IR; skip MD render |
 | `--verify` | all | off | Print structure skeleton for first input and exit |
 | `--skip-existing` | all | off | Skip outputs newer than source (incremental) |
-| `--workers, -j` | .docx/.pdf/.pptx | `min(4, CPU)` | Parallel workers (Excel always sequential) |
+| `--workers, -j` | .docx/.pdf/.pptx | `min(4, CPU)` | Parallel workers for .docx/.pdf/.pptx; .xlsx files always run one at a time |
 | `--debug` | all | off | Parse details to stderr |
 | `--no-images` | .docx/.pdf/.pptx | off | Skip inline image extraction |
 | `--shapes` | .xlsx | off | Opt-in: capture Excel shapes/diagrams via Windows COM (pywin32 + Excel). Default is text-only (fast, no COM). |
 | `--strikethrough` | .xlsx | `remove` | `preserve` (`~~text~~`) / `remove` / `ignore` for struck-through text |
 
-Exit code: `0` on success, `1` if any file failed or nothing matched.
+Exit code: `0` on success, `1` if any file failed, any explicit input is missing or unsupported (`.doc`/`.xls`/`.xlsm`/`.ppt` get a "save it as ..." message), or nothing matched; `2` for invalid arguments (argparse). Inputs: an existing path is taken literally (names with `[ ]` work); globs may be absolute; Office lock files `~$name.*` are skipped; legacy files inside a directory are skipped with a warning. Inputs that would write the same output name (e.g. `a/same.xlsx` + `b/same.xlsx`, or `report.docx` + `report.xlsx`) get `same.md`, `same (2).md`, with a warning. Empty, password-protected and non-zip files fail with a plain message. Outputs are UTF-8 with LF line endings. `--skip-existing` skips a file only when every requested output (`.md`, and `.ir.json` with `--ir`) is newer than the source. `--verify` errors are one `[fail]` line (exit 1); `--debug` also turns on debug logging (Excel parser included).
 
 ## Pipeline per file type
 
@@ -126,7 +126,7 @@ All four formats produce the same disk schema:
 
 **Heading levels:**
 - Word: from style (Heading 1 → 1, Heading 2 → 2, Title → 1, Subtitle → 2).
-- Excel: numbering depth (`1.` → 3, `1.1` → 4, `1.1.1` → 5; sheet name → level 2; capped at 9).
+- Excel: numbering depth (`1.` → 3, `1.1` → 4, `1.1.1` → 5; sheet name → level 2; capped at 6).
 - PDF: font size relative to the page's median font size (PyMuPDF `fitz` text blocks). Tables via `page.find_tables()`, images via `page.get_images()`. Document title from `doc.metadata['title']` is prepended as h1. No OCR — scanned PDFs yield little text.
 - PowerPoint: one level-2 heading per slide (`Slide N: <title>`) under the document title (level 1); a slide without a title placeholder takes its first text shape in the top third as title. Reading order by recursive XY-cut over shapes with content: columns first, then rows, so a timeline reads label → description per column; groups are ordered inside their own box. Footers are dropped: footer / slide-number / date placeholders, and short text (≤ 40 chars) in the bottom 15% that is the slide number or repeats on at least half the slides. Body/content placeholders and explicit `buChar`/`buAutoNum` paragraphs → `list` (nested levels indented); other text → `paragraph`; tables → `table`; charts → `table` (categories × series); pictures → `image` (alt text as caption); speaker notes → italic `Notes:` paragraph.
 
@@ -141,6 +141,9 @@ All four formats produce the same disk schema:
   - `text` → `paragraph` (lines joined with indent)
   - `mixed` → split into multiple canonical blocks
   - `diagram` → dropped (real images already inserted by merge_assets)
+- Excel cells: values as Excel displays them (number format: `15%`, `$1,234.50`, `00123`, `1,234,567`, fixed decimals; `TRUE`/`FALSE`; dates `YYYY-MM-DD`, times `HH:MM[:SS]`). A formula saved without a value (written by a script) shows its formula text `=A1+B1` with a warning. Hyperlinks become `text (url)`, cell comments `[Comment: ...]`. Rich-text runs keep their spaces; whole-cell strikethrough in `remove` mode counts as an empty cell (so a struck heading disappears too).
+- Excel layout: a blank row ends a table (unless the gap rows carry borders); tables side by side are split only when 2+ fully blank columns separate them and no row pairs a lone cell on one side with data on the other. Numbered rows (`1.`, `1.1`, numbers stored as numbers) in a consecutive run or under a table row stay data, not headings. A 2-column key-value table renders with an empty header row; a first or last row with nothing on the right is text, not a pair. Hidden sheets, rows and columns (including hidden column ranges) are skipped in both Markdown and IR (a hidden sheet keeps only its heading, `metadata.hidden = true`). A cell holding only an image file name (e.g. `IMG_0001.JPG`) is treated as an image placeholder and dropped.
+- Excel Markdown: a table is always followed by a blank line; text rows are one paragraph with hard line breaks (relative indentation kept, never a 4-space code block); text outside tables is escaped so `# x`, `- x`, `1. x`, `---`, `<tag>` stay literal; headings are escaped. IR cells are raw text (no Markdown escapes, newlines kept).
 - PDF: `doc.metadata['title']` preferred over filename; modDate/creationDate preferred over file mtime. Image dir uses `sanitize_stem()` (filesystem-safe) so PDFs with `&` / spaces / brackets work cross-platform.
 - PowerPoint: `core_properties.title` / `.modified` preferred over filename / mtime, except generator defaults (`PptxGenJS Presentation`, `PowerPoint Presentation`, `Presentation1`, `Untitled…`) which fall back to the filename; shapes are matched by XML element, not `shape_id` (generators write duplicate ids); image dir uses `sanitize_stem()`. Pictures keep their original format (`.wmf` / `.emf` may not display in every Markdown viewer). List items carry nesting as leading spaces (2 per level), which `render_word.render_list` turns into indented Markdown. Legacy `.ppt` is not supported.
 

@@ -99,6 +99,11 @@ def to_canonical(
             "metadata": dict(sheet_meta),
         })
 
+        # Hidden sheets are skipped in the Markdown too: keep only the heading.
+        if not sheet.get("visible", True):
+            flat_blocks[-1]["metadata"]["hidden"] = True
+            continue
+
         # Preamble blocks (before any section)
         for blk in sheet.get("preamble_blocks", []):
             for canonical in _to_canonical_blocks(blk, sheet_meta):

@@ -654,7 +654,7 @@ def capture_region(ws, shapes, out_file, row_range=None):
 # Public API
 # ---------------------------------------------------------------------------
 
-def extract_shapes(xlsx_path, out_root=None):
+def extract_shapes(xlsx_path, out_root=None, stem=None):
     """
     Region-based shape extraction from Excel via win32com.
 
@@ -665,6 +665,8 @@ def extract_shapes(xlsx_path, out_root=None):
         xlsx_path: path to .xlsx file
         out_root: output directory; images go to {out_root}/shapes/{stem}/.
                   Defaults to ./outputs.
+        stem: output name (default: the file name without extension); the CLI
+              passes a de-duplicated name when two inputs share a name.
 
     Returns:
         List of {"sheet": str, "path": str, "top": float, "left": float}.
@@ -688,7 +690,7 @@ def extract_shapes(xlsx_path, out_root=None):
         pass
 
     xlsx_path = Path(xlsx_path).resolve()
-    stem = xlsx_path.stem.strip()
+    stem = stem or xlsx_path.stem.strip()
     out_base = Path(out_root or Path.cwd() / 'outputs') / 'shapes' / stem
 
     try:
@@ -804,7 +806,7 @@ def main():
         sys.exit(1)
 
     log.info('processing: %s', xlsx_path.name)
-    log.info('output:     outputs/shapes/%s/', xlsx_path.stem.strip())
+    log.info('output:     %s/', out_base)
 
     results = extract_shapes(str(xlsx_path))
     log.info('done: %d image(s) exported', len(results))
