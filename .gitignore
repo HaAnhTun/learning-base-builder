@@ -4,3 +4,4 @@ __pycache__/
 .pytest_cache/
 tests/bench/results/
 .claude/state/STATE.md
+input/
