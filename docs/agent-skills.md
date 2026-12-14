@@ -8,6 +8,7 @@ Trong bộ bốn skill ở `.claude/skills/`, một skill chạy tự động (`
 | `context-discipline` | Ngân sách context, cắt tỉa output, giao việc khám phá cho subagent, fact block, nguồn trích dẫn | Gọi tay: `/context-discipline` |
 | `prompt-craft` | Viết prompt, system prompt, brief cho subagent, output có cấu trúc, retry | Gọi tay: `/prompt-craft` |
 | `agent-orchestration` | Chọn 1 hay nhiều agent, fan-out, xử lý lỗi, duyệt của người, checkpoint, đặt chỉ dẫn vào đúng tầng | Gọi tay: `/agent-orchestration` |
+| `skill-auditor` | Áp chuẩn CCAR-F của bốn skill trên vào một skill/bộ skill khác: report OK/NG/NA có bằng chứng, sửa finding đã duyệt trên bản copy, kiểm lại độc lập | Tự động hoặc `/skill-auditor <thư-mục> [audit\|fix]` |
 
 ## Ánh xạ domain CCA-F
 
@@ -20,6 +21,19 @@ Trong bộ bốn skill ở `.claude/skills/`, một skill chạy tự động (`
 | D5 Context Management & Reliability | `context-discipline` (cây quyết định ở ranh giới phase) và `project-state` (state xuyên phiên) | `ask-matt`: cây quyết định ranh giới phase; `domain-modeling`: cổng 3 điều kiện cho DECISIONS.md; `handoff`: tham chiếu chứ không sao chép |
 
 Các dòng ghi nguồn `(mattpocock/skills, MIT: <skill>)` cũng đã được gỡ khỏi skill (2026-12-08); nguồn từng thẻ xem bảng trên. Nội dung được viết lại cho khớp skill, không chép nguyên văn.
+
+## skill-auditor
+
+Skill áp các luật của bốn skill trên (nguồn: khóa CCAR, CCA-F D1-D5) vào một skill khác.
+
+- Checklist `references/criteria.md`: 4 nhóm, gồm SD (tầng 1, thiết kế skill), WF (tầng 2, thiết kế workflow), AO (tầng 3, điều phối agent) và QV (kiểm soát chất lượng, xác minh). Mỗi item gắn tag 8 tiêu chí: CI Cô lập context, CE Thiết kế context, PS Trạng thái bền vững, RT Truy vết yêu cầu, DP Lập kế hoạch theo dependency, EV Xác minh bằng bằng chứng, IR Review độc lập, CG Cổng kiểm soát. Item cũng ghi luật gốc lấy từ skill nào.
+- Checklist được áp lên từng đơn vị của skill đích: skill, workflow, từng step, từng điểm giao việc cho agent. Riêng step có "step card" trích nguyên văn input, output, điều kiện xong và nhánh lỗi.
+- Item được áp theo tier T1/T2/T3, xác định từ độ phức tạp thật của việc và do một agent thứ hai xác nhận: item vượt tier tự thành NA, còn cấu trúc thừa cũng bị tính là NG.
+- Script là phần "code enforces":
+  - `skill_lint.py` kiểm frontmatter, đường dẫn gãy, file không được trỏ tới, đường dẫn kiểu cài đặt, secret.
+  - `audit_report.py` từ chối trích dẫn không có thật trong file (lệch quá 3 dòng), từ chối cảnh người làm tự kiểm, đòi mọi cặp item × đơn vị đều có kết quả và mọi NG đều có đề xuất sửa; chặn ở cổng kiểm soát rồi xuất `report.md`.
+- Một lần chạy nằm trong `output/skill-auditor/<tên>-<ngày>/` (run.json, checklist được ghim, parts/). Bị reset thì chạy lại lệnh report và tiếp tục từ dòng `[step N]` thấp nhất.
+- Bản sửa luôn nằm trong `fixed/` cùng `fix.diff`, còn bản gốc giữ nguyên.
 
 ## Luồng state
 

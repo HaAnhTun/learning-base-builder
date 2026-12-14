@@ -5,3 +5,4 @@ __pycache__/
 tests/bench/results/
 .claude/state/STATE.md
 input/
+output/

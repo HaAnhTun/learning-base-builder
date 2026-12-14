@@ -13,6 +13,7 @@ Claude Code chỉ đọc skill ở đúng một cấp, nên các nhóm dưới �
 | documents | docs-to-md-exe | tự động (mặc định trên Windows) | Như trên, bằng file exe đóng gói sẵn, không cần cài Python |
 | agent-workflow | project-state | tự động + hook | Giữ trạng thái làm việc qua các phiên trong `.claude/state/` |
 | agent-workflow | agent-orchestration, context-discipline, prompt-craft | tay | Tài liệu tham chiếu về điều phối agent, quản lý context, viết prompt ([hướng dẫn](docs/agent-skills.md)) |
+| agent-workflow | skill-auditor | tự động, hoặc `/skill-auditor <thư-mục-skill> [audit\|fix]` | Audit một skill hoặc bộ skill theo 3 tầng (skill, workflow, điều phối agent) và chuẩn CCAR-F của bốn skill trên; xuất report OK/NG/NA có bằng chứng được script kiểm chứng; sửa các finding đã duyệt rồi kiểm tra lại độc lập |
 
 "Tự động" nghĩa là model tự gọi khi yêu cầu khớp description; "tay" nghĩa là chỉ chạy khi bạn gõ `/<tên>` (`disable-model-invocation: true`).
 
