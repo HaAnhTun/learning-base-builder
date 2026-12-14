@@ -2,9 +2,9 @@
 """Merge an audit run's part files, validate them, compute the gate and render the report.
 
 Usage:
-    python audit_report.py <out-dir> [--require-pass]
+    python audit_report.py <out-dir> [--require-pass] [--no-write]
 
-<out-dir>/run.json is written once at the start of the run:
+<out-dir>/run.json is written at the start of the run; step 8.1 later sets "fixed":
     {"target": "<abs path>", "fixed": "<abs path or null>", "mode": "audit|fix",
      "lang": "vi|en", "date": "YYYY-MM-DD"}
 <out-dir>/parts/*.json are written by skill_lint.py and by the roles in references/roles.md:
@@ -20,6 +20,7 @@ Exit codes: 0 valid; 1 invalid (errors listed); 2 usage error;
 from __future__ import annotations
 
 import argparse
+import codecs
 import json
 import re
 import sys
@@ -30,9 +31,9 @@ CRITERIA_MD = Path(__file__).resolve().parent.parent / "references" / "criteria.
 LANGS = ("vi", "en")
 STEP_TAGS = [  # first match wins: which SKILL.md step owns a message
     ("target changed", 1), ("run.json", 1), ("inventory.json", 2), ("verify-units", 3), ("units.json", 3),
-    ("tier dispute", 3), ("coverage:", 3), ("no verify part", 5), ("neither confirmed nor overturned", 5),
-    ("not an extra of", 5), ("has no outcome", 5), ("pairs have no audit result", 4), ("audit-", 4),
-    ("verify-", 5), ("judge-", 5), ("dispute", 5), ("not verified", 5),
+    ("tier dispute", 3), ("judge-tier", 3), ("coverage:", 3), ("no verify part", 5), ("neither confirmed nor overturned", 5),
+    ("not an extra of", 5), ("has no outcome", 5), ("pairs have no audit result", 4), ("verify-", 5),
+    ("judge-", 5), ("audit-", 4), ("dispute", 5), ("not verified", 5),
     ("recommend", 6), ("approval", 7), ("no re-audit check", 9), ("reaudit-", 9), ("regression", 9),
     ("walkthrough", 9), ("fix.diff", 8), ("fix-", 8), ("inventory-after", 8), ("lint regression", 8),
     ("approved finding", 8),
@@ -169,6 +170,16 @@ class Quotes:
         return None
 
 
+def quote_length_error(quote):
+    """The quote form allows 15-200 characters; '...' joins count only their verbatim pieces."""
+    if not isinstance(quote, str) or not quote.strip():
+        return None  # quotes.find reports the missing quote
+    segs = [s.strip() for s in re.split(r"\.\.\.|…", normalize(quote)[0]) if s.strip()]
+    if sum(len(s) for s in segs) < 15 or len(quote) > 200:
+        return "quote must be 15-200 characters"
+    return None
+
+
 def check_evidence(evs, base, where, errors, quotes, default_path=None, required=True):
     if not isinstance(evs, list) or (required and not evs):
         if required:
@@ -184,7 +195,7 @@ def check_evidence(evs, base, where, errors, quotes, default_path=None, required
                 errors.append(f"{where}: evidence {i} has a command but no output")
         else:
             path = ev.get("path") or default_path
-            msg = quotes.find(base, path, ev.get("quote"), ev.get("line"))
+            msg = quote_length_error(ev.get("quote")) or quotes.find(base, path, ev.get("quote"), ev.get("line"))
             if msg:
                 errors.append(f"{where}: evidence {i} ({path}:{ev.get('line')}): {msg}")
 
@@ -239,6 +250,13 @@ def merge(out: Path, catalogue_path: Path = CRITERIA_MD):
     groups, items = load_catalogue(catalogue_path)
     parts_dir = out / "parts"
     parts = {p.name: p for p in sorted(parts_dir.glob("*.json"))} if parts_dir.is_dir() else {}
+    redos = {}  # the redo rule moves a part to superseded/ as <part>.<n>.json
+    for p in (parts_dir / "superseded").glob("*.json"):
+        if m := re.match(r"^(.+)\.(\d+)\.json$", p.name):
+            redos[m.group(1)] = redos.get(m.group(1), 0) + 1
+    for stem, n in sorted(redos.items()):
+        if n > 2:
+            errors.append(f"{stem}.json: redo cap reached ({n} copies in parts/superseded/); give the user the ERROR lines")
     data = {"run": run, "groups": groups, "items": items, "units": [], "tier": None, "results": {},
             "extras": {}, "findings": [], "approval": None, "fixes": [], "reaudit": {},
             "regression": None, "walkthrough": None, "preservation": [], "lint_regression": [],
@@ -327,26 +345,31 @@ def merge(out: Path, catalogue_path: Path = CRITERIA_MD):
             if vagent == up.get("agent"):
                 errors.append("verify-units.json: written by the analyzer; the check must be independent")
             t = vu.get("tier") or {}
+            check_evidence(t.get("evidence"), target, "verify-units.json tier", errors, quotes)
             if t.get("outcome") == "overturned":
                 if t.get("value") not in TIERS:
                     errors.append("verify-units.json: an overturned tier needs value T1, T2 or T3")
-                rulings = [j.get("tier_ruling") for _, j in family("judge-") if j and j.get("tier_ruling")]
-                if rulings and rulings[0].get("value") in TIERS:
-                    tier_value = rulings[0]["value"]
-                    data["tier_final"] = dict(rulings[0], dispute=t)
+                rulings = [(n, j["tier_ruling"]) for n, j in family("judge-") if j and j.get("tier_ruling")]
+                if rulings:
+                    check_evidence(rulings[0][1].get("evidence"), target, f"{rulings[0][0]} tier_ruling", errors, quotes)
+                if rulings and rulings[0][1].get("value") in TIERS:
+                    tier_value = rulings[0][1]["value"]
+                    data["tier_final"] = dict(rulings[0][1], dispute=t)
                 else:
                     pending.append(f"tier dispute: analyzer {tier_value}, units verifier {t.get('value')}; needs a judge tier_ruling")
             elif t.get("outcome") != "confirmed":
                 errors.append("verify-units.json: tier.outcome must be confirmed or overturned")
             for m in vu.get("missing_units") or []:
                 errors.append(f"verify-units.json: missing unit {m.get('kind')} at {m.get('path')}:{m.get('line')}"
-                              " — re-run the analyzer with it (move the old units.json to parts/superseded/)")
+                              " — move units.json and verify-units.json to parts/superseded/, redo the analyzer with it,"
+                              " then the units verifier (SKILL.md step 3)")
+            for r in vu.get("reference_files") or []:
+                check_evidence(r.get("evidence"), target, f"verify-units.json reference file {r.get('path')}", errors, quotes)
             if inv:
-                listed = {r.get("path") for r in (vu.get("reference_files") or []) + (up.get("excluded") or [])}
-                covered = {u.get("path") for u in units.values()} | listed
+                covered = {u.get("path") for u in units.values() if u.get("kind") == "file"}
                 for f in inv.get("files", []):
                     if f["path"].endswith(".md") and f["path"] not in covered:
-                        errors.append(f"coverage: {f['path']} has no unit and is not listed as a reference file")
+                        errors.append(f"coverage: {f['path']} has no file unit")
 
     # expected pairs: item x unit of the item's scope; below-tier items are NA automatically
     expected, auto = {}, {}
@@ -393,6 +416,8 @@ def merge(out: Path, catalogue_path: Path = CRITERIA_MD):
             validate_result(r, where, target, errors, quotes, u.get("path"))
             results[key] = dict(r, audited_by=agent, part=name)
             audit_owner[key] = name
+        if name == "audit-walk.json" and not str(ap.get("scenario") or "").strip():
+            errors.append("audit-walk.json: needs the scenario it followed; step 9 reuses it")
         stem = name[len("audit-"):-len(".json")]
         for i, x in enumerate(ap.get("extras") or [], 1):
             xid = f"X-{stem}-{i:02d}"  # stable per part: a verifier can name it before the others finish
@@ -401,9 +426,11 @@ def merge(out: Path, catalogue_path: Path = CRITERIA_MD):
                 errors.append(f"{where}: needs title and reason")
             check_evidence(x.get("evidence"), target, where, errors, quotes)
             extras[xid] = dict(x, id=xid, audited_by=agent, part=name, status="unverified")
+    if audits and "audit-walk.json" not in parts:
+        pending.append("parts/audit-walk.json (walkthrough on the original)")
     missing = [k for k in expected if k not in results]
     if audits and missing:
-        pending.append(f"{len(missing)} item x unit pairs have no audit result, e.g. {', '.join(missing[:6])}")
+        pending.append(f"{len(missing)} item x unit pairs have no audit result: {', '.join(missing)}")
     for key, r in auto.items():
         results.setdefault(key, r)
 
@@ -442,8 +469,7 @@ def merge(out: Path, catalogue_path: Path = CRITERIA_MD):
             where = f"{name} overturned {key}"
             if o.get("verdict") not in VERDICTS or not o.get("reason"):
                 errors.append(f"{where}: needs verdict OK|NG|NA and reason")
-            if o.get("verdict") in ("OK", "NG"):
-                check_evidence(o.get("evidence"), target, where, errors, quotes, units.get(key.split("@")[1], {}).get("path"))
+            check_evidence(o.get("evidence"), target, where, errors, quotes, units.get(key.split("@")[1], {}).get("path"))
             results[key].update(verification="overturned", verified_by=agent, verifier_verdict=o.get("verdict"),
                                 verifier_reason=o.get("reason"), verifier_evidence=o.get("evidence") or [])
             disputes[key] = (results[key]["audited_by"], agent)
@@ -459,6 +485,7 @@ def merge(out: Path, catalogue_path: Path = CRITERIA_MD):
                 continue
             extras[xid].update(status=x["outcome"], verified_by=agent, verifier_reason=x.get("reason"))
             if x["outcome"] == "refuted":
+                check_evidence(x.get("evidence"), target, f"{name} extra {xid}", errors, quotes)
                 disputes[xid] = (extras[xid]["audited_by"], agent)
         for xid, x in extras.items():
             if x["part"] == ap_name and x["status"] == "unverified":
@@ -484,9 +511,8 @@ def merge(out: Path, catalogue_path: Path = CRITERIA_MD):
                 errors.append(f"{name}: judge {agent} already audited or verified {key}")
             if r.get("verdict") not in VERDICTS or not r.get("reason"):
                 errors.append(f"{name} ruling {key}: needs verdict and reason")
-            if r.get("verdict") in ("OK", "NG"):
-                check_evidence(r.get("evidence"), target, f"{name} ruling {key}", errors, quotes,
-                               units.get(key.split("@")[1], {}).get("path"))
+            check_evidence(r.get("evidence"), target, f"{name} ruling {key}", errors, quotes,
+                           units.get(key.split("@")[1], {}).get("path"))
             results[key].update(judged_by=agent, judge_verdict=r.get("verdict"), judge_reason=r.get("reason"),
                                 judge_evidence=r.get("evidence") or [])
             ruled.add(key)
@@ -500,6 +526,7 @@ def merge(out: Path, catalogue_path: Path = CRITERIA_MD):
             if r.get("outcome") not in ("confirmed", "refuted"):
                 errors.append(f"{name}: extra ruling {xid} outcome must be confirmed or refuted")
                 continue
+            check_evidence(r.get("evidence"), target, f"{name} extra ruling {xid}", errors, quotes)
             extras[xid].update(status=r["outcome"], judged_by=agent, judge_reason=r.get("reason"))
             ruled.add(xid)
     for key in disputes:
@@ -559,6 +586,8 @@ def merge(out: Path, catalogue_path: Path = CRITERIA_MD):
     approval = part("approval.json")
     data["approval"] = approval
     approved = set()
+    if mode == "fix" and findings and not (approval and ("approved" in approval or "rejected" in approval)):
+        pending.append("parts/approval.json (the user's approval of findings)")
     if approval is not None and ("approved" in approval or "rejected" in approval):
         approved = set(approval.get("approved") or [])
         rejected = {r.get("id"): r.get("reason") for r in approval.get("rejected") or []}
@@ -577,7 +606,7 @@ def merge(out: Path, catalogue_path: Path = CRITERIA_MD):
         for fid in approved & set(by_id):
             by_id[fid]["status"] = "approved"
 
-    fixers, not_applied = {}, {}
+    fixers, not_applied, fix_parts = {}, {}, {}
     for name, fp in family("fix-"):
         if not fp:
             continue
@@ -597,6 +626,10 @@ def merge(out: Path, catalogue_path: Path = CRITERIA_MD):
             if not c.get("path") or not c.get("summary"):
                 errors.append(f"{name}: a change for {fid} needs path and summary")
             fixers.setdefault(fid, set()).add(agent)
+            rnd = fp.get("round", 1)
+            other = fix_parts.setdefault((fid, rnd), name)
+            if other != name:
+                errors.append(f"{name}: {fid} is also changed by {other} in round {rnd}; each finding has one fixer")
             data["fixes"].append(dict(c, agent=agent, part=name))
     # a finding counts as not applied only when no fixer changed anything for it
     not_applied = {fid: why for fid, why in not_applied.items() if fid not in fixers}
@@ -617,10 +650,22 @@ def merge(out: Path, catalogue_path: Path = CRITERIA_MD):
             changed_files = set()
             for line in diff.read_text(encoding="utf-8", errors="replace").splitlines():
                 if line.startswith("+++ ") or line.startswith("--- "):
-                    pth = line[4:].strip().strip('"').replace("\\", "/")
-                    marker = f"/{fixed.name}/"
+                    pth = line[4:].rstrip("\t\r\n")
+                    if len(pth) > 1 and pth[0] == pth[-1] == '"':  # git C-quotes a path holding a backslash
+                        pth = codecs.escape_decode(pth[1:-1].encode("utf-8"))[0].decode("utf-8", "replace")
+                    pth = pth.replace("\\", "/")
+                    if pth[:2] in ("a/", "b/"):
+                        try:  # resolved inside the folder run.json names; else fall back to the name markers
+                            changed_files.add(Path(pth[2:]).resolve().relative_to(fixed if line.startswith("+++ ") else target).as_posix())
+                            continue
+                        except ValueError:
+                            pass
+                    # the bare folder name can also sit in the run folder's path (output/<target-name>/)
+                    marker = f"/fixed/{fixed.name}/" if line.startswith("+++ ") else f"/{target.parent.name}/{target.name}/"
                     if marker in pth:
                         changed_files.add(pth.split(marker, 1)[1])
+                    elif line.startswith("--- ") and pth.startswith(f"a/{target.name}/"):
+                        changed_files.add(pth[len(f"a/{target.name}/"):])  # target given as a bare relative name
 
     inv_after = part("inventory-after.json")
     if inv and inv_after:
@@ -632,11 +677,13 @@ def merge(out: Path, catalogue_path: Path = CRITERIA_MD):
     elif mode == "fix" and data["fixes"]:
         pending.append("parts/inventory-after.json (run skill_lint.py on the fixed copy)")
 
+    reauditors = set()
     for name, rp_ in family("reaudit-"):
         if not rp_:
             continue
         note_limits(name, rp_)
         agent = agent_of(name, rp_)
+        reauditors.add(agent)
         for c in rp_.get("checks") or []:
             fid = c.get("finding")
             where = f"{name} {fid}"
@@ -666,8 +713,11 @@ def merge(out: Path, catalogue_path: Path = CRITERIA_MD):
         note_limits(f"{key}.json", qp)
         if qp.get("verdict") not in ("OK", "NG"):
             errors.append(f"{key}.json: verdict must be OK or NG")
-        if agent_of(f"{key}.json", qp) in all_fixers:
+        qagent = agent_of(f"{key}.json", qp)
+        if qagent in all_fixers:
             errors.append(f"{key}.json: written by a fixer; the check must be independent")
+        if key == "regression" and qagent in reauditors:
+            errors.append("regression.json: written by a reauditor; the check must be independent")
         if key == "walkthrough" and qp.get("verdict") == "OK" and not qp.get("trace"):
             errors.append("walkthrough.json: an OK verdict needs a trace with one entry per step it followed")
         if key == "regression" and changed_files is not None:
@@ -731,10 +781,7 @@ def validate_result(r, where, base, errors, quotes, default_path):
         return
     if not r.get("reason"):
         errors.append(f"{where}: reason is empty")
-    if v in ("OK", "NG"):
-        check_evidence(r.get("evidence"), base, where, errors, quotes, default_path)
-    else:
-        check_evidence(r.get("evidence"), base, where, errors, quotes, default_path, required=False)
+    check_evidence(r.get("evidence"), base, where, errors, quotes, default_path)
 
 
 def gate(data, mode, ng_pairs, open_extras, approved):

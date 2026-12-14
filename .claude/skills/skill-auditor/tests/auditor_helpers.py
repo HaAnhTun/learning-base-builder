@@ -100,9 +100,12 @@ def audit_run(tmp: Path, mode="audit"):
                  "evidence": [ev(9, "Read `references/names.md` and pick one name.")]},
         "units": [
             {"id": "SK1", "kind": "skill", "title": "mini-skill", "path": "SKILL.md", "line": 1},
+            {"id": "FL1", "kind": "file", "title": "SKILL.md", "path": "SKILL.md", "line": 1, "parent": "SK1"},
+            {"id": "FL2", "kind": "file", "title": "names", "path": "references/names.md", "line": 1, "parent": "SK1"},
+            {"id": "FL3", "kind": "file", "title": "orphan", "path": "references/orphan.md", "line": 1, "parent": "SK1"},
             {"id": "W1", "kind": "workflow", "title": "Steps", "path": "SKILL.md", "line": 7, "parent": "SK1"},
             {"id": "W1.1", "kind": "step", "title": "Pick a name", "path": "SKILL.md", "line": 9, "parent": "W1",
-             "card": {"goal": {"line": 9, "quote": "pick one name"},
+             "card": {"goal": {"line": 9, "quote": "and pick one name."},
                       "done_when": {"line": 10, "quote": "Done when one name is chosen."}}},
             {"id": "W1.2", "kind": "step", "title": "Write the greeting", "path": "SKILL.md", "line": 11, "parent": "W1",
              "card": {"goal": {"line": 11, "quote": "Write `greeting.txt` in the work folder"}, "done_when": None}},
@@ -110,9 +113,12 @@ def audit_run(tmp: Path, mode="audit"):
     })
     write_json(out / "parts" / "verify-units.json", {
         "role": "units-verifier", "agent": "units-verifier-1", "status": "ok", "limits": [],
-        "tier": {"outcome": "confirmed", "reason": "three short steps"}, "missing_units": [],
-        "reference_files": [{"path": "references/names.md", "reason": "data list"},
-                            {"path": "references/orphan.md", "reason": "no procedure"}]})
+        "tier": {"outcome": "confirmed", "reason": "three short steps",
+                 "evidence": [ev(9, "Read `references/names.md` and pick one name.")]}, "missing_units": [],
+        "reference_files": [{"path": "references/names.md", "reason": "data list",
+                             "evidence": [ev(1, "# Names Alice Bob", "references/names.md")]},
+                            {"path": "references/orphan.md", "reason": "no procedure",
+                             "evidence": [ev(1, "# Nobody links here", "references/orphan.md")]}]})
     write_json(out / "parts" / "audit-L1.json", {
         "role": "auditor", "agent": "auditor-L1", "status": "ok",
         "results": [{"item": "SD-01", "unit": "SK1", "verdict": "OK", "reason": "description says when to use it",
@@ -130,6 +136,12 @@ def audit_run(tmp: Path, mode="audit"):
         "extras": [{"title": "Run log written inside the skill folder", "reason": "step 3 appends to references/",
                     "evidence": [ev(12, "Append the run to `references/run-<date>.md`.")]}],
     })
+    write_json(out / "parts" / "audit-walk.json", {
+        "role": "auditor", "agent": "walkthrough-0", "status": "ok", "scenario": "greet Alice",
+        "results": [], "extras": []})
+    write_json(out / "parts" / "verify-walk.json", {
+        "role": "verifier", "agent": "verifier-walk", "audit_part": "audit-walk.json", "status": "ok",
+        "confirmed": [], "overturned": [], "extras": []})
     write_json(out / "parts" / "verify-L1.json", {
         "role": "verifier", "agent": "verifier-L1", "audit_part": "audit-L1.json", "status": "ok",
         "confirmed": ["SD-01@SK1"], "overturned": [], "extras": []})

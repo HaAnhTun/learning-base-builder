@@ -60,7 +60,7 @@ Contents: How to decide · SD Level 1 · WF Level 2 · AO Level 3 · QV Quality 
 - Criteria: CE, RT
 - Mechanical: no
 - Check: each rule, count, name, number, step list, scope list, id pattern and example in the file against the other places that state the same fact, in this file or another (SKILL.md summary vs workflow detail, checklist vs rule file, template vs reference, a step vs the anti-patterns).
-- OK when: every repeated fact agrees everywhere, or one place owns it and the others point to it.
+- OK when: every repeated fact agrees everywhere, and a fact copied into another file has one owning place that the others point to or name.
 - NG when: two places disagree (a count, a step order, a mandatory flag, a pattern id, a scope list, a file name), a summary omits or adds a rule that the detail does not have, an example or template breaks a rule the skill states, a run-specific value (a test run's numbers, one transaction's id) sits where a general rule belongs, or a fact is copied into several files with no owner named.
 - NA when: never.
 - Evidence: both quotes, one per place; for a copy without an owner, each copy.
@@ -363,7 +363,7 @@ Contents: How to decide · SD Level 1 · WF Level 2 · AO Level 3 · QV Quality 
 - Criteria: IR, CE
 - Mechanical: no
 - Check: the agent's brief, template or definition.
-- OK when: it states one goal, its role (analyzer, planner, executor or reviewer), its inputs and its deliverable, and the agent that produces an output is not the one that approves it.
+- OK when: it states one goal, its role (for example analyzer, planner, executor or reviewer), its inputs and its deliverable, and the agent that produces an output is not the one that approves it.
 - NG when: the agent mixes roles (writes and then approves its own output), has several unrelated goals, or its role is unstated.
 - NA when: never.
 - Evidence: the goal and role lines of the brief.

@@ -103,9 +103,9 @@ def test_overturned_result_needs_an_independent_judge(tmp_path):
     assert data["errors"] == [] and data["results"]["WF-01@W1.1"]["final"] == "OK"
 
 
-def fix_mode_run(tmp_path):
+def fix_mode_run(tmp_path, fixed_rel="fixed/mini-skill"):
     out, crit, skill = audit_run(tmp_path, mode="fix")
-    fixed = tmp_path / "fixed" / "mini-skill"
+    fixed = tmp_path / fixed_rel
     shutil.copytree(skill, fixed)
     text = (fixed / "SKILL.md").read_text(encoding="utf-8")
     text = text.replace("with the chosen name.\n", "with the chosen name.\n   Done when greeting.txt holds the name.\n")
@@ -191,17 +191,29 @@ def test_partial_part_blocks_gate_and_target_change_is_caught(tmp_path):
 
 def test_units_verifier_coverage_and_tier_dispute(tmp_path):
     out, crit, _ = audit_run(tmp_path)
+    up = json.loads((out / "parts" / "units.json").read_text(encoding="utf-8"))
+    full = list(up["units"])
+    up["units"] = [u for u in full if u["id"] != "FL3"]
+    write_json(out / "parts" / "units.json", up)
+    assert any("coverage: references/orphan.md has no file unit" in e for e in merged(out, crit)["errors"])
+    up["units"] = full
+    write_json(out / "parts" / "units.json", up)
     vu = json.loads((out / "parts" / "verify-units.json").read_text(encoding="utf-8"))
-    vu["reference_files"] = vu["reference_files"][:1]
+    vu["reference_files"][1].pop("evidence")
     write_json(out / "parts" / "verify-units.json", vu)
-    assert any("coverage: references/orphan.md" in e for e in merged(out, crit)["errors"])
-    vu["reference_files"].append({"path": "references/orphan.md", "reason": "no procedure"})
-    vu["tier"] = {"outcome": "overturned", "value": "T2", "reason": "deliverable for others"}
+    assert any("reference file references/orphan.md: no evidence" in e for e in merged(out, crit)["errors"])
+    vu["reference_files"][1]["evidence"] = [ev(1, "# Nobody links here", "references/orphan.md")]
+    vu["tier"] = {"outcome": "overturned", "value": "T2", "reason": "deliverable for others",
+                  "evidence": [ev(11, "Write `greeting.txt` in the work folder")]}
     write_json(out / "parts" / "verify-units.json", vu)
     data = merged(out, crit)
     assert any("tier dispute" in p for p in data["pending"])
-    write_json(out / "parts" / "judge-tier.json", {"role": "judge", "agent": "judge-1", "status": "ok",
-                                                   "tier_ruling": {"value": "T2", "reason": "the greeting is sent to others"}})
+    tier_judge = {"role": "judge", "agent": "judge-1", "status": "ok",
+                  "tier_ruling": {"value": "T2", "reason": "the greeting is sent to others"}}
+    write_json(out / "parts" / "judge-tier.json", tier_judge)
+    assert "[step 3] judge-tier.json tier_ruling: no evidence" in merged(out, crit)["errors"]
+    tier_judge["tier_ruling"]["evidence"] = [ev(11, "Write `greeting.txt` in the work folder")]
+    write_json(out / "parts" / "judge-tier.json", tier_judge)
     data = merged(out, crit)
     assert not any("tier dispute" in p for p in data["pending"])
     assert "WF-02@W1" in {k for k, r in data["results"].items() if r.get("auto") != "tier"} or data["pending"]
@@ -226,3 +238,181 @@ def test_user_can_accept_a_partial_part(tmp_path):
                                                  "accepted_limits": ["audit-L1.json: references not readable"]})
     data = merged(out, crit)
     assert data["errors"] == [] and data["gate"]["result"] == "FAIL"
+
+
+def test_fix_mode_waits_for_approval_and_audits_wait_for_the_walkthrough(tmp_path):
+    out, crit, _ = audit_run(tmp_path, mode="fix")
+    data = merged(out, crit)
+    assert "[step 7] parts/approval.json (the user's approval of findings)" in data["pending"]
+    assert data["gate"]["result"] == "INCOMPLETE"
+    (out / "parts" / "audit-walk.json").unlink()
+    (out / "parts" / "verify-walk.json").unlink()
+    assert "[step 4] parts/audit-walk.json (walkthrough on the original)" in merged(out, crit)["pending"]
+
+
+def test_absence_and_refutation_claims_need_evidence(tmp_path):
+    out, crit, _ = audit_run(tmp_path)
+    vu = json.loads((out / "parts" / "verify-units.json").read_text(encoding="utf-8"))
+    vu["tier"].pop("evidence")
+    write_json(out / "parts" / "verify-units.json", vu)
+    assert any("verify-units.json tier: no evidence" in e for e in merged(out, crit)["errors"])
+    out, crit, _ = audit_run(tmp_path / "na")
+    part = json.loads((out / "parts" / "audit-L1.json").read_text(encoding="utf-8"))
+    part["results"][0].update(verdict="NA", reason="no trigger needed", evidence=[])
+    write_json(out / "parts" / "audit-L1.json", part)
+    assert any("audit-L1.json SD-01@SK1: no evidence" in e for e in merged(out, crit)["errors"])
+    out, crit, _ = audit_run(tmp_path / "overturn")
+    vpart = json.loads((out / "parts" / "verify-L2.json").read_text(encoding="utf-8"))
+    vpart["confirmed"] = ["WF-01@W1.1"]
+    vpart["overturned"] = [{"pair": "WF-01@W1.2", "verdict": "NA", "reason": "not a step"}]
+    vpart["extras"] = [{"id": "X-L2-01", "outcome": "refuted", "reason": "the log is wanted"}]
+    write_json(out / "parts" / "verify-L2.json", vpart)
+    errors = merged(out, crit)["errors"]
+    assert any("overturned WF-01@W1.2: no evidence" in e for e in errors)
+    assert any("verify-L2.json extra X-L2-01: no evidence" in e for e in errors)
+    write_json(out / "parts" / "judge-1.json", {"role": "judge", "agent": "judge-1", "status": "ok", "rulings": [
+        {"pair": "WF-01@W1.2", "verdict": "NA", "reason": "not a step"}], "extra_rulings": [
+        {"id": "X-L2-01", "outcome": "confirmed", "reason": "line 12 writes into references/"}]})
+    errors = merged(out, crit)["errors"]
+    assert any("judge-1.json extra ruling X-L2-01: no evidence" in e for e in errors)
+    assert any("judge-1.json ruling WF-01@W1.2: no evidence" in e for e in errors)
+
+
+def test_regression_checker_must_not_be_a_reauditor(tmp_path):
+    out, crit = fix_mode_run(tmp_path)
+    part = json.loads((out / "parts" / "regression.json").read_text(encoding="utf-8"))
+    part["agent"] = "reauditor-1"
+    write_json(out / "parts" / "regression.json", part)
+    assert "[step 9] regression.json: written by a reauditor; the check must be independent" in merged(out, crit)["errors"]
+
+
+def test_verifier_errors_naming_an_audit_part_belong_to_step_5():
+    for msg in ("verify-SD.json: verifier v1 is the auditor of audit-SD.json; review must be independent",
+                "verify-SD.json: confirmed SD-03@FL2 is not a result of audit-SD.json",
+                "verify-SD.json: audit_part 'audit-X.json' is not an audit part"):
+        assert report.step_tag(msg).startswith("[step 5] "), msg
+    assert report.step_tag("verify-units.json: written by the analyzer").startswith("[step 3] ")
+
+
+def test_redo_cap_is_counted_from_superseded_copies(tmp_path):
+    out, crit, _ = audit_run(tmp_path)
+    sup = out / "parts" / "superseded"
+    sup.mkdir()
+    for n in (1, 2):
+        shutil.copy(out / "parts" / "audit-L1.json", sup / f"audit-L1.{n}.json")
+    assert not any("redo cap" in e for e in merged(out, crit)["errors"])
+    shutil.copy(out / "parts" / "audit-L1.json", sup / "audit-L1.3.json")
+    assert any(e.startswith("[step 4] audit-L1.json: redo cap reached") for e in merged(out, crit)["errors"])
+
+
+def test_quote_must_be_15_to_200_characters(tmp_path):
+    out, crit, _ = audit_run(tmp_path)
+    part = json.loads((out / "parts" / "audit-L1.json").read_text(encoding="utf-8"))
+    for quote in ("Use when the", "Writes ... file.", "x" * 201):
+        part["results"][0]["evidence"] = [ev(3, quote)]
+        write_json(out / "parts" / "audit-L1.json", part)
+        assert any("quote must be 15-200 characters" in e for e in merged(out, crit)["errors"]), quote
+
+
+def test_one_fixer_per_finding_per_round(tmp_path):
+    out, crit = fix_mode_run(tmp_path)
+    fix2 = {"role": "fixer", "agent": "fixer-2", "status": "ok", "changes": [
+        {"finding": "F01", "path": "SKILL.md", "summary": "added a done-when to step 2 again"}]}
+    write_json(out / "parts" / "fix-2.json", fix2)
+    assert "[step 8] fix-2.json: F01 is also changed by fix-1.json in round 1; each finding has one fixer" in merged(out, crit)["errors"]
+    write_json(out / "parts" / "fix-2.json", dict(fix2, round=2))
+    assert not any("each finding has one fixer" in e for e in merged(out, crit)["errors"])
+
+
+def test_step_4_walkthrough_records_its_scenario(tmp_path):
+    out, crit, _ = audit_run(tmp_path)
+    part = json.loads((out / "parts" / "audit-walk.json").read_text(encoding="utf-8"))
+    part.pop("scenario")
+    write_json(out / "parts" / "audit-walk.json", part)
+    assert "[step 4] audit-walk.json: needs the scenario it followed; step 9 reuses it" in merged(out, crit)["errors"]
+
+
+def test_diff_paths_map_to_the_target_when_the_run_folder_holds_its_name(tmp_path):
+    fixed_rel = "output/mini-skill/mini-skill-20261211/fixed/mini-skill"
+    out, crit = fix_mode_run(tmp_path, fixed_rel)
+    (tmp_path / fixed_rel / "references" / "added.md").write_text("# Added by a fix\n", encoding="utf-8")
+    diff = subprocess.run(["git", "diff", "--no-index", "target/mini-skill", fixed_rel],
+                          capture_output=True, text=True, encoding="utf-8", cwd=tmp_path)
+    assert "--- /dev/null" in diff.stdout
+    (out / "fix.diff").write_text(diff.stdout, encoding="utf-8")
+    part = json.loads((out / "parts" / "regression.json").read_text(encoding="utf-8"))
+    part["hunks"].append({"path": "references/added.md", "finding": "F01"})
+    write_json(out / "parts" / "regression.json", part)
+    assert merged(out, crit)["errors"] == []
+    part["hunks"].pop()
+    write_json(out / "parts" / "regression.json", part)
+    assert merged(out, crit)["errors"] == ["[step 9] regression.json: changed file references/added.md is neither mapped"
+                                           " to an approved finding in hunks nor listed in unmapped_changes"]
+
+
+def test_tier_judge_and_pair_judge_write_separate_parts(tmp_path):
+    out, crit, _ = audit_run(tmp_path)
+    vu = json.loads((out / "parts" / "verify-units.json").read_text(encoding="utf-8"))
+    vu["tier"] = {"outcome": "overturned", "value": "T2", "reason": "deliverable for others",
+                  "evidence": [ev(11, "Write `greeting.txt` in the work folder")]}
+    write_json(out / "parts" / "verify-units.json", vu)
+    write_json(out / "parts" / "judge-tier.json", {"role": "judge", "agent": "judge-1", "status": "ok", "tier_ruling": {
+        "value": "T2", "reason": "the greeting is sent to others",
+        "evidence": [ev(11, "Write `greeting.txt` in the work folder")]}})
+    vpart = json.loads((out / "parts" / "verify-L2.json").read_text(encoding="utf-8"))
+    vpart["confirmed"] = ["WF-01@W1.2"]
+    vpart["overturned"] = [{"pair": "WF-01@W1.1", "verdict": "NG", "reason": "the criterion is not checkable",
+                            "evidence": [ev(10, "Done when one name is chosen.")]}]
+    write_json(out / "parts" / "verify-L2.json", vpart)
+    write_json(out / "parts" / "judge-1.json", {"role": "judge", "agent": "judge-2", "status": "ok", "tier_ruling": None,
+                                                "rulings": [{"pair": "WF-01@W1.1", "verdict": "OK",
+                                                             "reason": "a chosen name is observable",
+                                                             "evidence": [ev(10, "Done when one name is chosen.")]}]})
+    data = merged(out, crit)
+    assert not any("tier dispute" in p for p in data["pending"])
+    assert data["tier_final"]["value"] == "T2"
+    assert data["results"]["WF-01@W1.1"]["final"] == "OK"
+
+
+def test_redo_cap_ignores_round_folders(tmp_path):
+    out, crit, _ = audit_run(tmp_path)
+    r1 = out / "parts" / "superseded" / "r1"
+    r1.mkdir(parents=True)
+    for n in (1, 2, 3):
+        shutil.copy(out / "parts" / "audit-L1.json", r1 / f"audit-L1.{n}.json")
+    assert not any("redo cap" in e for e in merged(out, crit)["errors"])
+
+
+def test_diff_maps_a_deleted_file_when_the_target_is_a_bare_relative_name(tmp_path):
+    fixed_rel = "output/mini-skill/mini-skill-20261211/fixed/mini-skill"
+    out, crit = fix_mode_run(tmp_path, fixed_rel)
+    (tmp_path / fixed_rel / "references" / "orphan.md").unlink()
+    diff = subprocess.run(["git", "diff", "--no-index", "mini-skill", "../" + fixed_rel],
+                          capture_output=True, text=True, encoding="utf-8", cwd=tmp_path / "target")
+    assert "--- a/mini-skill/references/orphan.md" in diff.stdout and "+++ /dev/null" in diff.stdout
+    (out / "fix.diff").write_text(diff.stdout, encoding="utf-8")
+    assert merged(out, crit)["errors"] == ["[step 9] regression.json: changed file references/orphan.md is neither mapped"
+                                           " to an approved finding in hunks nor listed in unmapped_changes"]
+
+
+def test_diff_maps_c_quoted_backslash_headers_of_absolute_paths(tmp_path):
+    # git C-quotes a header holding a backslash: the Windows absolute target path of step 8.3
+    out, crit = fix_mode_run(tmp_path)
+    run = json.loads((out / "run.json").read_text(encoding="utf-8"))
+
+    def quoted(prefix, folder, rel):
+        return '"' + prefix + (str(folder).replace("/", "\\") + "\\" + rel).replace("\\", "\\\\") + '"'
+
+    target, fixed = run["target"], run["fixed"]
+    (out / "fix.diff").write_text("\n".join([
+        f"--- {quoted('a/', target, 'SKILL.md')}", f"+++ {quoted('b/', fixed, 'SKILL.md')}", "@@ -1 +1 @@",
+        f"--- {quoted('a/', target, 'references/orphan.md'.replace('/', chr(92)))}", "+++ /dev/null", "@@ -1 +0,0 @@",
+    ]) + "\n", encoding="utf-8")
+    assert merged(out, crit)["errors"] == ["[step 9] regression.json: changed file references/orphan.md is neither mapped"
+                                           " to an approved finding in hunks nor listed in unmapped_changes"]
+    regression = json.loads((out / "parts" / "regression.json").read_text(encoding="utf-8"))
+    regression["hunks"] = []
+    write_json(out / "parts" / "regression.json", regression)
+    assert [e for e in merged(out, crit)["errors"] if "neither mapped" in e] == [
+        f"[step 9] regression.json: changed file {f} is neither mapped to an approved finding in hunks nor listed in unmapped_changes"
+        for f in ("SKILL.md", "references/orphan.md")]
