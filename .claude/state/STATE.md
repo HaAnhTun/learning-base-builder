@@ -1,6 +1,6 @@
 # Project state
-updated: 2026-12-14
-head: 6b758a6
+updated: 2026-12-23
+head: 438eb5f
 
 ## Goal & scope
 Personal Claude Code skills lab: the user creates, tests and keeps their own skills here. Every skill is a real folder in `.claude/skills/<skill>/` (groups only in README: academy: udemy-learning; documents: docs-to-md, docs-to-md-exe; agent-workflow: project-state, agent-orchestration, context-discipline, prompt-craft); `scripts/link_skills.py <name>` junctions a skill into `~/.claude/skills/`. The former Learning Base Builder (Udemy engine) is now the academy skill udemy-learning; AI extraction and the Claude-skill exporter stay removed on purpose.
@@ -9,6 +9,7 @@ Personal Claude Code skills lab: the user creates, tests and keeps their own ski
 2026-12-09 (committed 61e168a): domain folders dropped at the user's request, all skills flat in .claude/skills (tracked). User-level junctions: docs-to-md, docs-to-md-exe, project-state (old copies backed up to ~/.claude/skills-backup/). project-state hooks: repo `.claude/settings.json` calls `.claude/skills/project-state/scripts/state_hook.py`; user hooks call `~/.claude/skills/project-state/...` (a link). Benchmark harness in `tests/bench/`.
 
 ## In progress
+- 2026-12-23 (committed 438eb5f, branch skill-auditor-flow-load, not merged or pushed): skill-auditor overload prediction (docs/superpowers/specs/2026-12-23-*, plan beside it): flow-mapper role -> parts/flow.json, scripts/flow_load.py -> flow.md + report section 2, new item WF-13, criteria v5. Verified: pytest 346 passed, old runs give identical output. Trial map on t3 (output/skill-auditor/t3-write-naibu-sekkei-20261223/): 76 steps, 13 high, 18 medium, hot spots checked against the text; contract for `repeats` tightened twice. WF-13 not yet run through auditor, verifier and recommender agents.
 - 2026-12-11: NEW skill `skill-auditor` (uncommitted): SKILL.md 10 steps, criteria v4 (45 items, file-scope SD-03/04), roles.md 10 roles, skill_lint.py + audit_report.py; pytest all pass. t3 test run done (`output/skill-auditor/t3-write-naibu-sekkei-20261211/`, pinned v1, gitignored): 497 results, 41 findings, 2 fix rounds in `fixed/`, NG 273 -> 61, gate FAIL with 6 open (F01 F04 F11 F20 F26 rename, F29) + 6 round-2 conflicts. vs no-skill baseline: caught 49/84 (+12 partly), 34 skill-only; 23 missed -> v4 per-file content checks.
 - 2026-12-11: project-state per-session Stop tracking (committed 77b8cba, Kiro 1a7e790; `--track`); repo + user settings updated (backup ~/.claude/settings.json.bak-2026-12-11). Kiro profile: `install.py --kiro` (stop nudge via stderr, cannot block; untested in real Kiro). Verified: pytest 296 passed; CLI runs ok. Cost ~0.3 s/Edit, ~0.6 s/Bash.
 - docs-to-md / docs-to-md-exe: .pptx support and trigger keywords committed as cf7a3e3; layout fixes in 7280e13 + 2d8ff60; all pushed to origin/master. Branch add-docs-to-md-skills was fully merged and deleted (2026-12-08). (decision in DECISIONS.md) ~/.claude/skills entries are links to .claude/skills/ (no re-sync). Still open: AGPL vs MIT; silent excepts. 2026-12-11 xlsx bug hunt (3 subagents) then fixed (committed ff348b3): ~25 Excel/CLI bugs, tests/test_excel_fixes.py, exe rebuilt (same pinned libs). Verified: docs-to-md 52 passed, root 273 passed; 16 real cresco xlsx: coverage 99.7% -> 100%, table glued to text 127 -> 0, exe output == Python output; an independent verifier subagent re-ran all repros (3 regressions + rounding found, fixed, re-checked). Heuristics in DECISIONS.md.
@@ -17,6 +18,7 @@ Personal Claude Code skills lab: the user creates, tests and keeps their own ski
 - Integration plan reached Step 5 (final report): hard baseline passed 15/15 bare, so by the locked rule nothing is built for orchestration/prompt/context (details in DECISIONS.md).
 
 ## Next
+- skill-auditor: self-audit (its own rule after SKILL.md edits, ~15 subagents, ask first); merge the branch when the user asks.
 0. skill-auditor merged into master (fast-forward to 6b758a6, not pushed; branch add-skill-auditor kept). Self-audit gate PASS (36 findings, NG 43 -> 0); pytest 331 passed. t3 round 3 still stopped (output/skill-auditor/t3-write-naibu-sekkei-20261211/).
 1. Give the user the final report (spec section 12) with the backward-compat notes (escalate-tool wording removed, head resume rule, run-record rule moved) and let them decide whether to add the workflow text to agent-orchestration anyway.
 2. (done 2026-11-25: H cases committed as 090837e; this STATE.md edit stays uncommitted.)
@@ -29,9 +31,6 @@ Personal Claude Code skills lab: the user creates, tests and keeps their own ski
 - 2026-12-08: docs-to-md .pptx support (cf7a3e3): parse_pptx.py, render_list keeps nesting, exe rebuilt with the same pinned libs + python-pptx 1.0.2; pytest 12 passed, frontmatter 7 passed; exe 248/248 real files under D:/cresco/30_TieuChuanHoa.
 - 2026-11-25: Hard baseline (21 sessions, 3.65 USD): bare passed H1-H3, H5, H6 15/15, so nothing is built for orchestration; H4 (decisions only in state) bare 0/3 vs skills 3/3, from the SessionStart hook (docs: DECISIONS.md).
 - 2026-11-25: Stage A baseline (bare Claude Code, T1-T8 x 2, effort high): 16/16 pass, 4.13 USD API-equivalent, no skills needed; only T6 used subagents. Hard cases H1-H6 built with adversarial grader review, selfcheck 6 passed in both modes, H4 also in the skills arm, full suite 260 passed, 14 skipped.
-- 2026-11-24: Contract spec A/B (wf_da046088-f4e, 80 agents): valid rate 100% in both arms (prose vs JSON Schema + example) on 4 contracts and 2 models, so the locked rule ships no schema files; value correctness was higher with the example (C1 1.0 vs 0.7, C2 0.9 vs 0.6), from the example not the schema (docs: DECISIONS.md).
-- 2026-11-24: Five extensions (wf_ffcf7da6-43f): STATE.md structure lint in the once-per-session Stop nudge + `state_hook.py check`, testing-prompts expansion, subtask criteria, handoff audit log, replan triggers; SKILL.md net-zero; 172 tests pass. Verifiers caught a secret leak in `check` (head: line) and non-UTF-8 crashes; both fixed and reproduced.
-- 2026-11-24: mattpocock mechanisms adopted net-zero (phase-boundary tree, two-axis review, ADR gate, reference-not-copy, fail-closed hook example) + CCA-F domain map in docs/agent-skills.md; docs verifier was wrong once on the hook trust dialog, corrected from the hooks page verbatim.
 
 ## Open questions
 - Where the three knowledge skills should finally live (project-state is now user-level too; plugin still possible).
@@ -44,5 +43,5 @@ Personal Claude Code skills lab: the user creates, tests and keeps their own ski
 - Ask decisions with AskUserQuestion, not chat lists.
 
 ## Last session
-2026-12-11: skill-auditor built, reviewed, refactored to v4; full t3 run (steps 1-10, 2 fix rounds) ended at the round cap with gate FAIL and an open list.
-First thing next: report the open items and the user decisions in Next 0.
+2026-12-23: skill-auditor got the workflow diagram and load prediction (user-approved design, implemented inline).
+First thing next: ask about the self-audit and merging the branch.
