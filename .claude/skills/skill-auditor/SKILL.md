@@ -20,7 +20,7 @@ Ground rules, checked by `scripts/audit_report.py`:
 ## Input, output, boundary
 
 - Input: `<target>`, a skill folder or a folder of skills (required). When the user gave none, ask for it before step 1. Mode: `audit` (default, report only) or `fix` (report, approval, fix in a copy, re-verify). `out=<dir>` (default `output/skill-auditor/<target-name>-<YYYYMMDD>/` under the working folder).
-- Output in `{OUT}`: `report.md` (Vietnamese when the user writes Vietnamese, else English), `findings.json`, `parts/*.json`; in fix mode also `fixed/<target-name>/` and `fix.diff`. `report.md` and parts never hold a secret value, only where it lives.
+- Output in `{OUT}`: `report.md` (Vietnamese when the user writes Vietnamese, else English), `findings.json`, `flow.md` (workflow diagram and load), `parts/*.json`; in fix mode also `fixed/<target-name>/` and `fix.diff`. `report.md` and parts never hold a secret value, only where it lives.
 - Out of scope: writing a new skill, running the target on real data, judging its domain content beyond its own stated rules and their consistency.
 - Needs: Python 3.9+ (PyYAML optional), git (for the diff), a subagent tool (Agent, or Workflow when the user runs workflows). Without a subagent tool, stop after step 2 and tell the user the audit needs subagents for independent review. Without Python 3.9+, stop before step 1 and tell the user; in fix mode without git, stop after step 7 and tell the user the diff and the regression check need it.
 
@@ -43,15 +43,17 @@ Run `python ${CLAUDE_SKILL_DIR}/scripts/skill_lint.py <target> --out {OUT}/parts
 
 Done when `inventory.json` exists. Exit code 2 means the target path is wrong: ask the user.
 
-### 3. Units and tier (analyzer, then units verifier)
+### 3. Units, tier and workflow diagram (analyzer, units verifier, then flow mapper)
 
 Open [references/roles.md](references/roles.md) before every dispatch in steps 3-9: it holds the brief skeleton, each role's contract and the stop conditions. Dispatch the analyzer; then the units verifier (another name). Missing units: move `units.json` and `verify-units.json` to `parts/superseded/` as `units.<n>.json` and `verify-units.<n>.json`, redo the analyzer with them, then the units verifier under a new name; the pair counts as one redo under the redo rule. An overturned tier: dispatch a judge for the tier alone (part `judge-tier.json`).
+
+When units and tier are settled, dispatch the flow mapper (part `flow.json`). The report command then writes `{OUT}/flow.md`: a diagram of each workflow, the predicted load of each step (lines read, context total, rules in one pass, repeats) and a suggested fix at each step with a medium or high risk. If the analyzer is redone later, redo the flow mapper too.
 
 Done when the report command prints no `[step 3]` line.
 
 ### 4. Audit (auditors and a walkthrough, in parallel)
 
-Plan from `units.json`: one auditor each for SD (the file-scope items SD-03 and SD-04 split over several auditors by file when the target has more than about 1,500 lines), AO and QV; one per workflow for WF, where a workflow over 25 steps is split by step range and the auditor of its first range also takes the workflow-level items; when the tier is T1 and the inventory has under 300 lines, one auditor takes everything. Add one walkthrough on the original (step 4 variant: its breaks become extras in `audit-walk.json`). Each auditor writes its own part, so none collide. Up to four auditors: dispatch them all at once. More than four: dispatch one pilot first, the SD auditor that takes the skill-scope SD items, then the rest at once when the report command shows no ERROR naming its part. A PENDING line listing pairs: redo the auditor whose items and units include them under the redo rule, or dispatch one auditor for those pairs when none was assigned them.
+Plan from `units.json`: one auditor each for SD (the file-scope items SD-03 and SD-04 split over several auditors by file when the target has more than about 1,500 lines), AO and QV; one per workflow for WF, where a workflow over 25 steps is split by step range and the auditor of its first range also takes the workflow-level items; the WF auditors judge WF-13 from `{OUT}/flow.md`; when the tier is T1 and the inventory has under 300 lines, one auditor takes everything. Add one walkthrough on the original (step 4 variant: its breaks become extras in `audit-walk.json`). Each auditor writes its own part, so none collide. Up to four auditors: dispatch them all at once. More than four: dispatch one pilot first, the SD auditor that takes the skill-scope SD items, then the rest at once when the report command shows no ERROR naming its part. A PENDING line listing pairs: redo the auditor whose items and units include them under the redo rule, or dispatch one auditor for those pairs when none was assigned them.
 
 Done when the report command prints no `[step 4]` line.
 
@@ -93,7 +95,7 @@ Done when the gate is PASS, or the round cap is hit and the user has the open it
 
 ### 10. Deliver
 
-Reply in the user's language from sections 1-5 of `report.md` (stop before section 6, the detailed checklist): the gate; OK/NG/NA counts by level and by criterion; the tier and the recommended architecture; the P1 and P2 findings; in fix mode what changed, what was rejected or not applied; the paths of `report.md`, `findings.json` and, in fix mode, the fixed copy and `fix.diff`. Say the original is untouched and that copying the fixed folder over it is the user's call.
+Reply in the user's language from sections 1-5 of `report.md` (stop before section 6, the detailed checklist): the gate; OK/NG/NA counts by level and by criterion; the tier and the recommended architecture; the steps predicted to overload (section 2: step, risk, suggested fix; say it is a prediction); the P1 and P2 findings; in fix mode what changed, what was rejected or not applied; the paths of `report.md`, `findings.json` and, in fix mode, the fixed copy and `fix.diff`. Say the original is untouched and that copying the fixed folder over it is the user's call.
 
 Done when the user has the gate and the paths.
 

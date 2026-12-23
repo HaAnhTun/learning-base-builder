@@ -8,11 +8,11 @@ Usage:
     {"target": "<abs path>", "fixed": "<abs path or null>", "mode": "audit|fix",
      "lang": "vi|en", "date": "YYYY-MM-DD"}
 <out-dir>/parts/*.json are written by skill_lint.py and by the roles in references/roles.md:
-    inventory.json, units.json, audit-*.json, verify-*.json, judge-*.json, recommend.json,
+    inventory.json, units.json, flow.json, audit-*.json, verify-*.json, judge-*.json, recommend.json,
     approval.json, fix-*.json, inventory-after.json, reaudit-*.json, regression.json, walkthrough.json
 Every run merges the parts that exist, checks them against references/criteria.md and the audited
-files (each quote must be found in its file within 3 lines of its line number), writes findings.json
-and report.md, and prints the errors, what is still pending, and the gate.
+files (each quote must be found in its file within 3 lines of its line number), writes findings.json,
+report.md and, once flow.json exists, flow.md (diagram and load figures from flow_load.py), and prints the errors, what is still pending, and the gate.
 
 Exit codes: 0 valid; 1 invalid (errors listed); 2 usage error;
 3 valid but the gate is not PASS and --require-pass was given.
@@ -30,7 +30,7 @@ from pathlib import Path
 CRITERIA_MD = Path(__file__).resolve().parent.parent / "references" / "criteria.md"
 LANGS = ("vi", "en")
 STEP_TAGS = [  # first match wins: which SKILL.md step owns a message
-    ("target changed", 1), ("run.json", 1), ("inventory.json", 2), ("verify-units", 3), ("units.json", 3),
+    ("target changed", 1), ("run.json", 1), ("inventory.json", 2), ("wrote the flow map", 4), ("flow.json", 3), ("verify-units", 3), ("units.json", 3),
     ("tier dispute", 3), ("judge-tier", 3), ("coverage:", 3), ("no verify part", 5), ("neither confirmed nor overturned", 5),
     ("not an extra of", 5), ("has no outcome", 5), ("pairs have no audit result", 4), ("verify-", 5),
     ("judge-", 5), ("audit-", 4), ("dispute", 5), ("not verified", 5),
@@ -47,12 +47,18 @@ def step_tag(msg: str) -> str:
     return msg
 
 
-def current_snapshot(target: Path):
+def sibling(name: str):
     import importlib.util
-    spec = importlib.util.spec_from_file_location("skill_lint", Path(__file__).resolve().parent / "skill_lint.py")
+    spec = importlib.util.spec_from_file_location(name, Path(__file__).resolve().parent / f"{name}.py")
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
-    return mod.lint(target)["snapshot"]
+    return mod
+
+
+def current_snapshot(target: Path):
+    return sibling("skill_lint").lint(target)["snapshot"]
+
+
 KINDS = ("skill", "file", "workflow", "step", "agent")
 TIERS = ("T1", "T2", "T3")
 VERDICTS = ("OK", "NG", "NA")
@@ -260,7 +266,7 @@ def merge(out: Path, catalogue_path: Path = CRITERIA_MD):
     data = {"run": run, "groups": groups, "items": items, "units": [], "tier": None, "results": {},
             "extras": {}, "findings": [], "approval": None, "fixes": [], "reaudit": {},
             "regression": None, "walkthrough": None, "preservation": [], "lint_regression": [],
-            "limits": [], "agents": {}}
+            "limits": [], "agents": {}, "flow": None}
 
     def part(name):
         return load_json(parts[name], errors) if name in parts else None
@@ -371,6 +377,19 @@ def merge(out: Path, catalogue_path: Path = CRITERIA_MD):
                     if f["path"].endswith(".md") and f["path"] not in covered:
                         errors.append(f"coverage: {f['path']} has no file unit")
 
+    # flow map: what each step loads; required only by a checklist that has WF-13 (older runs pin one without it)
+    fp_ = part("flow.json")
+    if fp_ is None:
+        if units and "WF-13" in items:
+            pending.append("parts/flow.json (flow mapper)")
+    elif units and inv:
+        note_limits("flow.json", fp_)
+        agent_of("flow.json", fp_)
+        files = {f["path"]: f["lines"] for f in inv["files"] if "lines" in f}
+        data["flow"], flow_errors = sibling("flow_load").build(
+            fp_, units, files, lambda evs, where: check_evidence(evs, target, where, errors, quotes))
+        errors += flow_errors
+
     # expected pairs: item x unit of the item's scope; below-tier items are NA automatically
     expected, auto = {}, {}
     for it in items.values():
@@ -413,6 +432,8 @@ def merge(out: Path, catalogue_path: Path = CRITERIA_MD):
             if key in results:
                 errors.append(f"{where}: duplicate result (also in {audit_owner[key]})")
                 continue
+            if it["id"] == "WF-13" and data["flow"] and agent == data["flow"]["agent"]:
+                errors.append(f"{where}: auditor {agent} wrote the flow map; the check must be independent")
             validate_result(r, where, target, errors, quotes, u.get("path"))
             results[key] = dict(r, audited_by=agent, part=name)
             audit_owner[key] = name
@@ -909,6 +930,8 @@ def render(data) -> str:
     for ev in tier.get("evidence") or []:
         lines.append(f"- {ev_text([ev], 200)}")
     lines.append("")
+    if data["flow"]:
+        lines += sibling("flow_load").render(data["flow"], lang)
 
     lines += [f"## {T['s3']}", "", f"| {T['group']} | OK | NG | NA | {T['open']} |", "|---|---|---|---|---|"]
     for code, title in groups.items():
@@ -1054,10 +1077,15 @@ def main(argv=None) -> int:
     if not args.no_write:
         (out / "findings.json").write_text(to_json(data), encoding="utf-8")
         (out / "report.md").write_text(render(data), encoding="utf-8")
+        if data["flow"]:
+            (out / "flow.md").write_text("\n".join(sibling("flow_load").render(data["flow"], data["run"].get("lang"))), encoding="utf-8")
     results = list(data["results"].values())
     c = {v: sum(1 for r in results if r["final"] == v) for v in VERDICTS}
     print(f"audit_report: {len(data['units'])} units, {len(results)} results "
           f"(OK {c['OK']}, NG {c['NG']}, NA {c['NA']}), {len(data['extras'])} extras, {len(data['findings'])} findings")
+    if data["flow"]:
+        lv = {k: [s["unit"] for s in data["flow"]["steps"] if s["level"] == k] for k in ("high", "medium")}
+        print(f"  flow: high {len(lv['high'])} ({', '.join(lv['high'])}), medium {len(lv['medium'])} ({', '.join(lv['medium'])})")
     by_part = {}
     for xid, x in data["extras"].items():
         by_part.setdefault(x["part"], []).append(xid)
