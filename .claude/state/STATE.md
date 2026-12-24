@@ -1,6 +1,6 @@
 # Project state
-updated: 2026-12-14
-head: 6b758a6
+updated: 2026-12-24
+head: c0b69b2
 
 ## Goal & scope
 Personal Claude Code skills lab: the user creates, tests and keeps their own skills here. Every skill is a real folder in `.claude/skills/<skill>/` (groups only in README: academy: udemy-learning; documents: docs-to-md, docs-to-md-exe; agent-workflow: project-state, agent-orchestration, context-discipline, prompt-craft); `scripts/link_skills.py <name>` junctions a skill into `~/.claude/skills/`. The former Learning Base Builder (Udemy engine) is now the academy skill udemy-learning; AI extraction and the Claude-skill exporter stay removed on purpose.
@@ -9,6 +9,7 @@ Personal Claude Code skills lab: the user creates, tests and keeps their own ski
 2026-12-09 (committed 61e168a): domain folders dropped at the user's request, all skills flat in .claude/skills (tracked). User-level junctions: docs-to-md, docs-to-md-exe, project-state (old copies backed up to ~/.claude/skills-backup/). project-state hooks: repo `.claude/settings.json` calls `.claude/skills/project-state/scripts/state_hook.py`; user hooks call `~/.claude/skills/project-state/...` (a link). Benchmark harness in `tests/bench/`.
 
 ## In progress
+- 2026-12-24: blog-writing audited and fixed with skill-auditor (run `output/skill-auditor/blog-writing-20261224/`; 36 findings, 35 confirmed by re-audit, the last 2 small gaps fixed after without re-audit). APPLIED and committed (c0b69b2) on branch fix-blog-writing, not merged into master, not pushed. ~/.claude/skills/blog-writing now a link (old copy in ~/.claude/skills-backup/); machine paths in ~/.claude/blog-writing.config. Verified: regress + self-test pass via the link, frontmatter 9 passed. Not run: cover.mjs, preview vs backend, hook in a live session, the two subagents. Minor open: pack --repo takes one root in SKILL.md (Phase 4 allows several); dossier Brief has no project-root row.
 - 2026-12-11: NEW skill `skill-auditor` (uncommitted): SKILL.md 10 steps, criteria v4 (45 items, file-scope SD-03/04), roles.md 10 roles, skill_lint.py + audit_report.py; pytest all pass. t3 test run done (`output/skill-auditor/t3-write-naibu-sekkei-20261211/`, pinned v1, gitignored): 497 results, 41 findings, 2 fix rounds in `fixed/`, NG 273 -> 61, gate FAIL with 6 open (F01 F04 F11 F20 F26 rename, F29) + 6 round-2 conflicts. vs no-skill baseline: caught 49/84 (+12 partly), 34 skill-only; 23 missed -> v4 per-file content checks.
 - 2026-12-11: project-state per-session Stop tracking (committed 77b8cba, Kiro 1a7e790; `--track`); repo + user settings updated (backup ~/.claude/settings.json.bak-2026-12-11). Kiro profile: `install.py --kiro` (stop nudge via stderr, cannot block; untested in real Kiro). Verified: pytest 296 passed; CLI runs ok. Cost ~0.3 s/Edit, ~0.6 s/Bash.
 - docs-to-md / docs-to-md-exe: .pptx support and trigger keywords committed as cf7a3e3; layout fixes in 7280e13 + 2d8ff60; all pushed to origin/master. Branch add-docs-to-md-skills was fully merged and deleted (2026-12-08). (decision in DECISIONS.md) ~/.claude/skills entries are links to .claude/skills/ (no re-sync). Still open: AGPL vs MIT; silent excepts. 2026-12-11 xlsx bug hunt (3 subagents) then fixed (committed ff348b3): ~25 Excel/CLI bugs, tests/test_excel_fixes.py, exe rebuilt (same pinned libs). Verified: docs-to-md 52 passed, root 273 passed; 16 real cresco xlsx: coverage 99.7% -> 100%, table glued to text 127 -> 0, exe output == Python output; an independent verifier subagent re-ran all repros (3 regressions + rounding found, fixed, re-checked). Heuristics in DECISIONS.md.
@@ -30,8 +31,6 @@ Personal Claude Code skills lab: the user creates, tests and keeps their own ski
 - 2026-11-25: Hard baseline (21 sessions, 3.65 USD): bare passed H1-H3, H5, H6 15/15, so nothing is built for orchestration; H4 (decisions only in state) bare 0/3 vs skills 3/3, from the SessionStart hook (docs: DECISIONS.md).
 - 2026-11-25: Stage A baseline (bare Claude Code, T1-T8 x 2, effort high): 16/16 pass, 4.13 USD API-equivalent, no skills needed; only T6 used subagents. Hard cases H1-H6 built with adversarial grader review, selfcheck 6 passed in both modes, H4 also in the skills arm, full suite 260 passed, 14 skipped.
 - 2026-11-24: Contract spec A/B (wf_da046088-f4e, 80 agents): valid rate 100% in both arms (prose vs JSON Schema + example) on 4 contracts and 2 models, so the locked rule ships no schema files; value correctness was higher with the example (C1 1.0 vs 0.7, C2 0.9 vs 0.6), from the example not the schema (docs: DECISIONS.md).
-- 2026-11-24: Five extensions (wf_ffcf7da6-43f): STATE.md structure lint in the once-per-session Stop nudge + `state_hook.py check`, testing-prompts expansion, subtask criteria, handoff audit log, replan triggers; SKILL.md net-zero; 172 tests pass. Verifiers caught a secret leak in `check` (head: line) and non-UTF-8 crashes; both fixed and reproduced.
-- 2026-11-24: mattpocock mechanisms adopted net-zero (phase-boundary tree, two-axis review, ADR gate, reference-not-copy, fail-closed hook example) + CCA-F domain map in docs/agent-skills.md; docs verifier was wrong once on the hook trust dialog, corrected from the hooks page verbatim.
 
 ## Open questions
 - Where the three knowledge skills should finally live (project-state is now user-level too; plugin still possible).
@@ -44,5 +43,5 @@ Personal Claude Code skills lab: the user creates, tests and keeps their own ski
 - Ask decisions with AskUserQuestion, not chat lists.
 
 ## Last session
-2026-12-11: skill-auditor built, reviewed, refactored to v4; full t3 run (steps 1-10, 2 fix rounds) ended at the round cap with gate FAIL and an open list.
-First thing next: report the open items and the user decisions in Next 0.
+2026-12-24: blog-writing audit, fix and apply done (In progress, first line).
+First thing next: merge fix-blog-writing into master if the user wants (the linked skill follows the checked-out branch); the t3 open items (Next 0) are still unreported.
