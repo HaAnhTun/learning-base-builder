@@ -523,3 +523,331 @@ def test_formula_warning_names_file(tmp_path, capsys, caplog):
     with caplog.at_level("WARNING"):
         md_of(wb, tmp_path, name="calc.xlsx")
     assert any("calc.xlsx" in r.getMessage() for r in caplog.records)
+
+
+# ── rows are classified from what is rendered ────────────────────────────────
+
+def _strike(ws, *refs):
+    from openpyxl.styles import Font
+
+    for ref in refs:
+        ws[ref].font = Font(strike=True)
+
+
+def test_image_name_column_keeps_its_table(tmp_path):
+    wb = Workbook()
+    ws = wb.active
+    ws.append(["Name", "File"])
+    ws.append(["a", "IMG_0001.JPG"])
+    ws.append(["b", "IMG_0002.JPG"])
+    assert table_rows(md_of(wb, tmp_path))[-2:] == ["| a | IMG\\_0001.JPG |", "| b | IMG\\_0002.JPG |"]
+
+
+def test_lone_image_name_is_dropped(tmp_path):
+    wb = Workbook()
+    ws = wb.active
+    ws.append(["Some text"])
+    ws.append([])
+    ws.append(["logo.png"])
+    md = md_of(wb, tmp_path)
+    assert "Some text" in md and "logo.png" not in md
+
+
+def test_fully_struck_table_gives_no_block(tmp_path):
+    wb = Workbook()
+    ws = wb.active
+    ws.append(["Code", "Text"])
+    ws.append(["X1", "old"])
+    # The same formatting applied to the text inside the cell (rich text).
+    ws.append(["X2", CellRichText([TextBlock(InlineFont(strike=True), "older")])])
+    _strike(ws, "A1", "B1", "A2", "B2", "A3")
+    assert [b["type"] for b in ir_of(wb, tmp_path)["blocks"]] == ["heading"]
+    assert "| ~~X1~~ | ~~old~~ |" in md_of(wb, tmp_path, strikethrough="preserve")
+    assert "| X1 | old |" in md_of(wb, tmp_path, strikethrough="ignore")
+
+
+def test_left_out_rows_do_not_end_a_table(tmp_path):
+    wb = Workbook()
+    ws = wb.active
+    for row in (["Item", "Type", "Note"], ["a", "x", "1"], ["HIDDEN", "x", "2"],
+                ["STRUCK", "x", "3"], ["b", "x", "4"]):
+        ws.append(row)
+    ws.row_dimensions[3].hidden = True
+    _strike(ws, "A4", "B4", "C4")
+    ws.append([])  # a real blank row still ends it
+    ws.append(["Other", "Kind", "Remark"])
+    ws.append(["c", "y", "5"])
+    assert table_rows(md_of(wb, tmp_path)) == [
+        "| Item | Type | Note |", "| --- | --- | --- |", "| a | x | 1 |", "| b | x | 4 |",
+        "| Other | Kind | Remark |", "| --- | --- | --- |", "| c | y | 5 |"]
+
+
+def _borders(ws, *rows):
+    from openpyxl.styles import Border, Side
+
+    side = Side(style="thin")
+    for r in rows:
+        for c in (1, 2, 3):
+            ws.cell(r, c).border = Border(left=side, right=side, top=side, bottom=side)
+
+
+def test_hidden_rows_with_borders_keep_the_total_in_the_table(tmp_path):
+    wb = Workbook()
+    ws = wb.active
+    for row in (["Item", "Type", "Qty"], ["a", "x", 1], ["b", "x", 2],
+                ["H1", "x", 3], ["H2", "x", 4], ["H3", "x", 5]):
+        ws.append(row)
+    _borders(ws, *range(1, 7))
+    for r in (4, 5, 6):
+        ws.row_dimensions[r].hidden = True
+    # Three visible blank rows without borders, then the total of the table.
+    ws["A10"], ws["C10"] = "Total", 15
+    assert table_rows(md_of(wb, tmp_path)) == [
+        "| Item | Type | Qty |", "| --- | --- | --- |", "| a | x | 1 |", "| b | x | 2 |",
+        "| Total |  | 15 |"]
+
+
+def test_struck_rows_do_not_decide_the_border_check(tmp_path):
+    # The struck last row of a table does not join it to the next table.
+    wb = Workbook()
+    ws = wb.active
+    for row in (["Item", "Type", "Note"], ["a", "x", "1"], ["OLD", "x", "2"], [],
+                ["Other", "Kind", "Remark"], ["c", "y", "5"]):
+        ws.append(row)
+    _borders(ws, 1, 2, 3, 5, 6)
+    _strike(ws, "A3", "B3", "C3")
+    assert table_rows(md_of(wb, tmp_path)).count("| --- | --- | --- |") == 2
+
+    # Struck rows without borders do not end a table whose blank row has borders.
+    wb = Workbook()
+    ws = wb.active
+    for row in (["Item", "Type", "Note"], ["a", "x", "1"], [None], ["OLD", "x", "2"],
+                ["OLD", "x", "3"], ["b", "x", "4"]):
+        ws.append(row)
+    _borders(ws, 1, 2, 3, 6)
+    _strike(ws, "A4", "B4", "C4", "A5", "B5", "C5")
+    assert table_rows(md_of(wb, tmp_path, name="u.xlsx")) == [
+        "| Item | Type | Note |", "| --- | --- | --- |", "| a | x | 1 |", "| b | x | 4 |"]
+
+
+def test_left_out_rows_keep_numbered_rows_in_table(tmp_path):
+    wb = Workbook()
+    ws = wb.active
+    ws.append(["No.", "Fruit"])
+    for i, fruit in enumerate(["Apple", "Pear", "Plum", "Fig", "Kiwi"], 1):
+        ws.append([f"{i}.", fruit])
+    ws.row_dimensions[3].hidden = True
+    _strike(ws, "A5", "B5")
+    md = md_of(wb, tmp_path)
+    assert "### " not in md
+    assert table_rows(md)[-3:] == ["| 1. | Apple |", "| 3. | Plum |", "| 5. | Kiwi |"]
+
+
+def test_image_name_is_never_a_heading(tmp_path):
+    wb = Workbook()
+    ws = wb.active
+    ws.append(["1.png", "2.png"])
+    ws.append([])
+    ws.append(["1.1.png", "note"])
+    md = md_of(wb, tmp_path)
+    assert "###" not in md
+    assert "1.png" in md and "2.png" in md and "1.1.png" in md
+
+
+# ── content left out is reported ─────────────────────────────────────────────
+
+def warnings_of(wb: Workbook, tmp_path: Path, **kw) -> list[str]:
+    from parse_excel import parse_excel
+
+    path = tmp_path / "w.xlsx"
+    wb.save(path)
+    return parse_excel(str(path), **kw)["_warnings"]
+
+
+def test_left_out_content_is_counted_per_sheet(tmp_path):
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "S"
+    for row in (["a", "b", "c", "d"], ["H1"], ["H2", None, "x"], ["H3"], ["a", "b", "c", "d"],
+                ["x", "gone", None, "gone"], [], ["logo.png"]):
+        ws.append(row)
+    for r in (2, 3, 4, 20):  # row 20 is empty
+        ws.row_dimensions[r].hidden = True
+    for c in ("C", "K"):  # column K is empty
+        ws.column_dimensions[c].hidden = True
+    _strike(ws, "B6", "D6", "E6", "A2")  # E6 is empty, row 2 is hidden
+    left = 'sheet "S": left out 3 hidden row(s), 1 hidden column(s)'
+    assert warnings_of(wb, tmp_path) == [
+        f"{left}, 2 struck-through cell(s), 1 image-name cell(s)"]
+    for mode in ("preserve", "ignore"):
+        assert warnings_of(wb, tmp_path, strikethrough=mode) == [f"{left}, 1 image-name cell(s)"]
+
+
+def test_partly_struck_cell_is_counted(tmp_path):
+    wb = Workbook()
+    ws = wb.active
+    ws.append([CellRichText(["keep ", TextBlock(InlineFont(strike=True), "gone")]), "x"])
+    ws.append([CellRichText(["keep ", TextBlock(InlineFont(b=True), "bold")]), "x"])
+    assert warnings_of(wb, tmp_path) == ['sheet "Sheet": left out 1 struck-through cell(s)']
+
+
+def test_hidden_sheet_with_content_is_reported(tmp_path):
+    wb = Workbook()
+    wb.active.append(["shown"])
+    for name, state, value in (("Old", "hidden", "x"), ("Deep", "veryHidden", "x"),
+                               ("Blank", "hidden", None)):
+        ws = wb.create_sheet(name)
+        ws["A1"] = value
+        ws.row_dimensions[1].hidden = True
+        ws.sheet_state = state
+    assert warnings_of(wb, tmp_path) == [
+        'hidden sheet "Old" left out', 'hidden sheet "Deep" left out']
+
+
+def test_nothing_left_out_gives_no_warning(tmp_path):
+    wb = Workbook()
+    wb.active.append(["a", "b"])
+    wb.active.row_dimensions[5].hidden = True
+    assert warnings_of(wb, tmp_path) == []
+
+
+def test_excel_warnings_reach_the_summary_not_the_ir(tmp_path, capsys):
+    wb = Workbook()
+    wb.active.append(["a"])
+    wb.active.append(["b"])
+    wb.active.row_dimensions[2].hidden = True
+    wb.save(tmp_path / "h.xlsx")
+    _book(tmp_path / "plain.xlsx", "x")
+    code, out, err = run_cli(["h.xlsx", "plain.xlsx", "-o", "o", "--ir"], tmp_path, capsys)
+    assert code == 0 and out.rstrip().endswith("converted=2 skipped=0 failed=0 warnings=1")
+    assert [l for l in err.splitlines() if l.startswith("[warn]")] == [
+        '[warn] h.xlsx: sheet "Sheet": left out 1 hidden row(s)']
+    assert "_warnings" not in (tmp_path / "o" / "h.ir.json").read_text(encoding="utf-8")
+
+
+# ── the two IR shapes ────────────────────────────────────────────────────────
+
+def test_render_excel_refuses_the_flat_ir(tmp_path):
+    import subprocess
+    import sys
+
+    from conftest import TOOLS
+
+    def tool(name, path):
+        return subprocess.run([sys.executable, str(TOOLS / name), str(path)],
+                              capture_output=True, text=True, encoding="utf-8")
+
+    wb = Workbook()
+    wb.active["A1"] = "Nội dung"
+    flat, nested = tmp_path / "t.ir.json", tmp_path / "t.nested.json"
+    flat.write_text(json.dumps(ir_of(wb, tmp_path)), encoding="utf-8")
+    nested.write_text(tool("parse_excel.py", tmp_path / "t.xlsx").stdout, encoding="utf-8")
+
+    r = tool("render_excel.py", flat)
+    assert r.returncode == 1 and r.stdout == ""
+    assert r.stderr.strip() == ("flat IR (written by --ir): use render_word.py, "
+                                "or pass the output of parse_excel.py")
+    r = tool("render_word.py", flat)
+    assert r.returncode == 0 and "Nội dung" in r.stdout
+    r = tool("render_excel.py", nested)
+    assert r.returncode == 0 and "Nội dung" in r.stdout
+
+
+def test_shape_image_follows_the_ir_schema(tmp_path):
+    from urllib.parse import unquote
+
+    import render_excel
+    import render_word
+    from merge_assets import merge_assets
+    from parse_excel import parse_excel
+    from to_canonical_ir import _to_canonical_blocks, to_canonical
+
+    src = _book(tmp_path / "s.xlsx", "1. Flow")
+    shape = (tmp_path / "shapes" / "Sheet_r1_01.png").as_posix()  # extract_shapes gives full paths
+    ir = parse_excel(str(src))
+    merge_assets(ir, [{"sheet": "Sheet", "path": shape, "top": 0, "left": 0, "row_bot": 5}], [])
+    slim = to_canonical(ir, src, slim=True)
+    image, = [b for b in slim["blocks"] if b["type"] == "image"]
+    assert (image["image_path"], image["caption"]) == (shape, "1. Flow")
+    assert "path" not in image and "alt" not in image
+    link = f"![1. Flow]({shape})"
+    assert link in unquote(render_word.render_ir(slim)) and link in unquote(render_excel.render_ir(ir))
+    assert "%3A" not in render_word.render_ir(slim)
+
+    no_alt, = _to_canonical_blocks({"type": "image", "path": "x.png", "alt": ""}, {})
+    assert no_alt["content"] == "x.png"
+
+
+# ── invariants of references/converter-internals.md ──────────────────────────
+
+def test_workbook_title_and_date_win_over_the_file(tmp_path):
+    import datetime as dt
+    import os
+
+    from parse_excel import parse_excel
+
+    wb = Workbook()
+    wb.properties.title = "Real Title"
+    path = tmp_path / "file name.xlsx"
+    wb.save(path)  # writes the current time as the modified property
+    old = dt.datetime(2001, 6, 1).timestamp()
+    os.utime(path, (old, old))
+    meta = parse_excel(str(path))["metadata"]
+    assert meta["title"] == "Real Title"
+    assert meta["date"] and not meta["date"].startswith("2001")
+
+
+def test_sheet_types_become_canonical_types():
+    from to_canonical_ir import to_canonical
+
+    kv = {"type": "kv-table", "rows": [["k", "v"]]}
+    text = {"type": "text", "lines": [{"indent": 0, "content": "a"}, {"indent": 1, "content": "b"}]}
+    ir = {"sheets": [
+        {"name": "S", "preamble_blocks": [
+            kv, {"type": "mixed", "segments": [text, kv]}, {"type": "diagram"}]},
+        {"name": "H", "visible": False, "preamble_blocks": [text]}]}
+    blocks = to_canonical(ir, "t.xlsx", slim=True)["blocks"]
+    assert [b["type"] for b in blocks] == ["heading", "table", "paragraph", "table", "heading"]
+    assert blocks[1]["headers"] == ["Key", "Value"] and blocks[1]["rows"] == [["k", "v"]]
+    assert blocks[2]["content"] == "a\n  b"
+    assert blocks[4]["metadata"]["hidden"] is True
+
+
+def test_lone_cell_beside_data_keeps_one_wide_table(tmp_path):
+    wb = Workbook()
+    wb.active.append(["ID", "Name", None, None, "Q1", "Q2"])
+    wb.active.append(["x", None, None, None, 1, 2])
+    assert table_rows(md_of(wb, tmp_path)) == [
+        "| ID | Name | Q1 | Q2 |", "| --- | --- | --- | --- |", "| x |  | 1 | 2 |"]
+
+
+def test_numbered_row_under_a_table_row_is_data(tmp_path):
+    wb = Workbook()
+    wb.active.append(["Step", "Task", "Owner"])
+    wb.active.append(["1. Plan", "Ann"])
+    md = md_of(wb, tmp_path)
+    assert "| 1. Plan | Ann |  |" in table_rows(md) and "###" not in md
+
+
+def test_note_under_key_value_rows_is_text(tmp_path):
+    wb = Workbook()
+    for row in (["Name", "Alice"], ["Role", "Dev"], ["End of list"]):
+        wb.active.append(row)
+    lines = md_of(wb, tmp_path).splitlines()
+    assert "End of list" in lines and "| Role | Dev |" in lines
+
+
+def test_text_rows_keep_breaks_indentation_and_comments(tmp_path):
+    wb = Workbook()
+    ws = wb.active
+    for row in (["item", "qty", "note"], ["apple", 3, "x"], [],
+                [None, "first"], ["- less"], [None, "1) one"], ["noted"]):
+        ws.append(row)
+    ws["A7"].comment = Comment("check", "me")
+    ws2 = wb.create_sheet("under")  # text right under a table, its least indented row in column B
+    for row in (["item", "qty", "note"], ["pear", 4, "y"], [None, "upper"], [None, None, "deeper"]):
+        ws2.append(row)
+    md = md_of(wb, tmp_path)
+    assert ("| apple | 3 | x |\n\nfirst  \n\\- less  \n  1\\) one  \n"
+            "noted [Comment: check]\n\n") in md
+    assert "| pear | 4 | y |\n\nupper  \n  deeper\n\n" in md

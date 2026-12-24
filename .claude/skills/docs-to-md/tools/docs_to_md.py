@@ -17,11 +17,19 @@ from __future__ import annotations
 
 import argparse
 import concurrent.futures as cf
+import contextlib
 import glob
+import hashlib
+import html
 import json
+import logging
 import os
+import re
 import sys
-from dataclasses import dataclass
+import threading
+import uuid
+import zipfile
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Iterable, List, Optional, Sequence
 
@@ -36,6 +44,9 @@ SUPPORTED_EXTS = {".docx", ".xlsx", ".pdf", ".pptx"}
 # Recognised but not supported: reported instead of silently dropped.
 LEGACY_EXTS = {".doc", ".docm", ".xls", ".xlsm", ".xlsb", ".ppt", ".pptm"}
 _OLE_MAGIC = bytes.fromhex("D0CF11E0A1B11AE1")
+# Last line of every FILE.md: which source made it, and a digest of its text.
+_MARKER_RE = re.compile(
+    r'^<!-- docs-to-md source="[^"\n]*" id=([0-9a-f]{12}) text=([0-9a-f]{12}) -->\s*\Z', re.M)
 
 
 @dataclass
@@ -46,6 +57,7 @@ class ConversionResult:
     message: str = ""
     block_count: int = 0
     asset_count: int = 0  # images for Word, shapes for Excel
+    warnings: List[str] = field(default_factory=list)  # content not read or left out
 
 
 def _is_lock_file(path: Path) -> bool:
@@ -74,17 +86,16 @@ def collect_inputs(patterns: Sequence[str]) -> tuple[List[Path], List[str], List
     for pattern in patterns:
         p = Path(pattern)
         if p.is_dir():
-            legacy = 0
+            legacy = []
             for m in sorted(p.rglob("*")):
                 if not m.is_file() or _is_lock_file(m):
                     continue
                 if m.suffix.lower() in SUPPORTED_EXTS:
                     seen.setdefault(m.resolve(), None)
                 elif m.suffix.lower() in LEGACY_EXTS:
-                    legacy += 1
+                    legacy.append(m.relative_to(p).as_posix())
             if legacy:
-                warnings.append(f"{pattern}: {legacy} legacy file(s) (.doc/.xls/.xlsm/.ppt) "
-                                "skipped, not supported")
+                warnings.append(f"{pattern}: not supported, skipped: {', '.join(legacy)}")
             continue
         if p.is_file():
             # An existing path is taken literally, even with [ ] in its name.
@@ -114,15 +125,72 @@ def expand_inputs(patterns: Sequence[str]) -> List[Path]:
     return collect_inputs(patterns)[0]
 
 
-def output_stems(sources: Sequence[Path]) -> dict:
+def _source_id(src: Path) -> str:
+    """Digest of the full source path, so the path itself stays out of the outputs."""
+    return hashlib.sha256(os.fsencode(os.path.normcase(src.resolve()))).hexdigest()[:12]
+
+
+def _text_digest(md: str) -> str:
+    """Digest of the Markdown; line endings, a BOM and outer blank lines do not count."""
+    md = md.replace("\r\n", "\n").replace("\r", "\n").lstrip("\ufeff").strip("\n")
+    return hashlib.sha256(md.encode("utf-8")).hexdigest()[:12]
+
+
+def _with_marker(md: str, src: Path) -> str:
+    # Characters that would end the line, the comment or the UTF-8 write.
+    name = re.sub(r"[\x00-\x1f\x7f\x85\u2028\u2029\ud800-\udfff]", "?", src.name)
+    name = html.escape(name).replace("--", "&#45;&#45;")
+    body = md.rstrip("\n")
+    return (f"{body}\n\n" if body else "") + (
+        f'<!-- docs-to-md source="{name}" id={_source_id(src)} text={_text_digest(md)} -->\n')
+
+
+def _with_source_id(ir: dict, src: Path) -> dict:
+    return {"source_id": _source_id(src), **ir}
+
+
+def _stem_is_free(src: Path, md_path: Path, ir_path: Path, *,
+                  save_ir: bool, parse_only: bool, skip_existing: bool) -> bool:
+    """True when the files of this name are missing, or were made from src and
+    no edited FILE.md would be overwritten."""
+    sid = _source_id(src)
+    try:
+        if ir_path.exists():
+            ir = json.loads(ir_path.read_text(encoding="utf-8-sig"))
+            if ir.get("source_id") != sid:
+                return False
+        if not md_path.exists():
+            return True
+        text = md_path.read_text(encoding="utf-8-sig")
+    except (OSError, ValueError, AttributeError):  # unreadable or not ours
+        return False
+    m = _MARKER_RE.search(text)
+    if not m or m[1] != sid:
+        return False
+    if parse_only or m[2] == _text_digest(text[:m.start()]):
+        return True
+    # Edited: only safe when --skip-existing will not write it.
+    return skip_existing and _up_to_date(src, _targets(md_path, ir_path, save_ir, parse_only))
+
+
+def _base_stem(src: Path) -> str:
+    # Windows drops the final dots of a folder name: images/a./ would be images/a/.
+    return src.stem.strip().rstrip(". ") or src.stem
+
+
+def output_stems(sources: Sequence[Path], outputs_dir: Path, *,
+                 save_ir: bool, parse_only: bool, skip_existing: bool) -> dict:
     """Output file stem per source; a stem already taken (case-insensitive,
-    e.g. a\\same.xlsx + b\\same.xlsx or report.docx + report.xlsx) gets ' (2)', ' (3)'."""
+    e.g. a\\same.xlsx + b\\same.xlsx or report.docx + report.xlsx) or used by an
+    existing file that must be kept gets ' (2)', ' (3)'."""
     taken: set = set()
     stems = {}
     for src in sources:
-        base = src.stem.strip() or src.stem
+        base = _base_stem(src)
         stem, n = base, 1
-        while stem.lower() in taken:
+        while stem.lower() in taken or not _stem_is_free(
+                src, outputs_dir / f"{stem}.md", outputs_dir / f"{stem}.ir.json",
+                save_ir=save_ir, parse_only=parse_only, skip_existing=skip_existing):
             n += 1
             stem = f"{base} ({n})"
         taken.add(stem.lower())
@@ -131,9 +199,16 @@ def output_stems(sources: Sequence[Path]) -> dict:
 
 
 def _write_text(path: Path, text: str) -> None:
-    """UTF-8 with LF line endings on every OS."""
-    with open(path, "w", encoding="utf-8", newline="\n") as f:
-        f.write(text)
+    """UTF-8 with LF line endings on every OS. Written beside the target, then
+    renamed: a stopped run leaves the old file whole and no half-written one."""
+    tmp = path.with_name(f".docs-to-md-{uuid.uuid4().hex[:8]}.tmp")
+    try:
+        with open(tmp, "w", encoding="utf-8", newline="\n") as f:
+            f.write(text)
+        os.replace(tmp, path)
+    except BaseException:
+        tmp.unlink(missing_ok=True)
+        raise
 
 
 def needs_rebuild(source: Path, output: Path) -> bool:
@@ -170,8 +245,9 @@ def precheck(src: Path) -> Optional[str]:
     if head == _OLE_MAGIC:
         return ("password-protected (encrypted) or old binary Office file; "
                 f"remove the password or save it again as {src.suffix.lower()}")
-    if head[:2] != b"PK":
-        return f"not a valid {src.suffix.lower()} file (it is not a zip package)"
+    if not zipfile.is_zipfile(src):
+        return (f"damaged {src.suffix.lower()} file (not a readable zip package); "
+                "get a new copy")
     return None
 
 
@@ -193,25 +269,48 @@ def convert_word(
         outputs_dir.mkdir(parents=True, exist_ok=True)
         images_dir = None if no_images else outputs_dir / "images" / stem
         ir = parse_word(src, images_dir=images_dir, debug=debug)
+        warnings = ir.pop("_warnings", [])
         n_imgs = sum(1 for b in ir.get("blocks", []) if b.get("type") == "image")
 
         if save_ir or parse_only:
-            _write_text(ir_path, json.dumps(ir, ensure_ascii=False, indent=2))
+            _write_text(ir_path, json.dumps(_with_source_id(ir, src),
+                                            ensure_ascii=False, indent=2))
 
         if parse_only:
             return ConversionResult(
                 src, ir_path, "converted", f"IR -> {ir_path}",
-                len(ir.get("blocks", [])), n_imgs,
+                len(ir.get("blocks", [])), n_imgs, warnings,
             )
 
         md = render_word_ir(ir)
-        _write_text(md_path, md)
+        _write_text(md_path, _with_marker(md, src))
         return ConversionResult(
             src, md_path, "converted", f"MD -> {md_path}",
-            len(ir.get("blocks", [])), n_imgs,
+            len(ir.get("blocks", [])), n_imgs, warnings,
         )
     except Exception as e:
         return ConversionResult(src, md_path, "failed", str(e))
+
+
+@contextlib.contextmanager
+def _collect_log_warnings(into: List[str], *names: str):
+    """Add the warnings these loggers get from the current thread to `into`."""
+    thread = threading.get_ident()
+
+    class Collector(logging.Handler):
+        def emit(self, record):
+            if record.thread == thread:
+                into.append(record.getMessage().strip())
+
+    handler = Collector(logging.WARNING)
+    loggers = [logging.getLogger(n) for n in names]
+    for lg in loggers:
+        lg.addHandler(handler)
+    try:
+        yield
+    finally:
+        for lg in loggers:
+            lg.removeHandler(handler)
 
 
 def convert_excel(
@@ -230,9 +329,11 @@ def convert_excel(
     if skip_existing and _up_to_date(src, _targets(md_path, ir_path, save_ir, parse_only)):
         return ConversionResult(src, md_path, "skipped", "up-to-date")
 
+    warnings: List[str] = []
     try:
         outputs_dir.mkdir(parents=True, exist_ok=True)
         ir = parse_excel(str(src), debug=debug, strikethrough=strikethrough)
+        warnings += ir.pop("_warnings", [])
 
         # Opt-in shape capture (Windows + pywin32 + Excel COM).
         n_shapes = 0
@@ -240,33 +341,34 @@ def convert_excel(
             try:
                 from extract_shapes import extract_shapes
                 from merge_assets import merge_assets
-                shapes = extract_shapes(str(src), outputs_dir, stem=stem)
-                if shapes:
-                    merge_assets(ir, shapes, [])
-                    n_shapes = len(shapes)
+                with _collect_log_warnings(warnings, "extract_shapes", "merge_assets"):
+                    shapes = extract_shapes(str(src), outputs_dir, stem=stem)
+                    if shapes:
+                        merge_assets(ir, shapes, [])
+                        n_shapes = len(shapes)
             except Exception as e:
-                print(
-                    f"[warn] shape extraction skipped for {src.name}: {e}",
-                    file=sys.stderr,
-                )
+                warnings.append(f"shape extraction skipped: {e}")
 
         slim = to_canonical(ir, src, slim=True)
         n_blocks = len(slim["blocks"])
         if save_ir or parse_only:
-            _write_text(ir_path, json.dumps(slim, ensure_ascii=False, separators=(",", ":")))
+            _write_text(ir_path, json.dumps(_with_source_id(slim, src),
+                                            ensure_ascii=False, separators=(",", ":")))
 
         if parse_only:
             return ConversionResult(
                 src, ir_path, "converted", f"IR -> {ir_path}", n_blocks, n_shapes,
+                warnings,
             )
 
         md = render_excel_ir(ir)
-        _write_text(md_path, md)
+        _write_text(md_path, _with_marker(md, src))
         return ConversionResult(
             src, md_path, "converted", f"MD -> {md_path}", n_blocks, n_shapes,
+            warnings,
         )
     except Exception as e:
-        return ConversionResult(src, md_path, "failed", str(e))
+        return ConversionResult(src, md_path, "failed", str(e), warnings=warnings)
 
 
 def convert_pdf(src: Path, outputs_dir: Path, **kw) -> ConversionResult:
@@ -285,7 +387,6 @@ def _convert_flat(
     skip_existing: bool, debug: bool, stem: Optional[str] = None,
 ) -> ConversionResult:
     """PDF / PowerPoint: parser emits canonical IR, rendered by render_word."""
-    from parse_pdf import sanitize_stem
     from render_word import render_ir  # IR is canonical → reuse
 
     stem = stem or src.stem
@@ -296,29 +397,26 @@ def _convert_flat(
 
     try:
         outputs_dir.mkdir(parents=True, exist_ok=True)
-        # Use a filesystem-safe stem for the images dir so files whose
-        # names contain spaces / `&` / brackets produce portable paths.
-        images_dir = (
-            None if no_images
-            else outputs_dir / "images" / sanitize_stem(stem)
-        )
+        images_dir = None if no_images else outputs_dir / "images" / stem
         ir = parse_fn(src, images_dir=images_dir, debug=debug)
+        warnings = ir.pop("_warnings", [])
         n_imgs = sum(1 for b in ir.get("blocks", []) if b.get("type") == "image")
 
         if save_ir or parse_only:
-            _write_text(ir_path, json.dumps(ir, ensure_ascii=False, indent=2))
+            _write_text(ir_path, json.dumps(_with_source_id(ir, src),
+                                            ensure_ascii=False, indent=2))
 
         if parse_only:
             return ConversionResult(
                 src, ir_path, "converted", f"IR -> {ir_path}",
-                len(ir.get("blocks", [])), n_imgs,
+                len(ir.get("blocks", [])), n_imgs, warnings,
             )
 
         md = render_ir(ir)
-        _write_text(md_path, md)
+        _write_text(md_path, _with_marker(md, src))
         return ConversionResult(
             src, md_path, "converted", f"MD -> {md_path}",
-            len(ir.get("blocks", [])), n_imgs,
+            len(ir.get("blocks", [])), n_imgs, warnings,
         )
     except Exception as e:
         return ConversionResult(src, md_path, "failed", str(e))
@@ -392,24 +490,34 @@ def run_batch(
     return [done[s] for s in sources]
 
 
-def print_summary(results: List[ConversionResult], rejected: int = 0) -> int:
+def print_summary(results: List[ConversionResult], rejected: int = 0, warned: int = 0) -> int:
+    """rejected / warned: [fail] and [warn] lines already printed for this run."""
     converted = [r for r in results if r.status == "converted"]
     skipped = [r for r in results if r.status == "skipped"]
     failed = [r for r in results if r.status == "failed"]
+
+    def print_warnings(r: ConversionResult) -> None:
+        if r.warnings:
+            sys.stdout.flush()  # keep them after the file's own line in a shared log
+        for w in r.warnings:
+            print(f"[warn] {r.source.name}: {w}", file=sys.stderr)
 
     for r in converted:
         extra = f" blocks={r.block_count}" if r.block_count else ""
         if r.asset_count:
             extra += f" assets={r.asset_count}"
         print(f"[ok]   {r.source.name}: {r.message}{extra}")
+        print_warnings(r)
     for r in skipped:
         print(f"[skip] {r.source.name} ({r.message})")
     for r in failed:
         print(f"[fail] {r.source.name}: {r.message}", file=sys.stderr)
+        print_warnings(r)
 
     print(
         f"\nDone. converted={len(converted)} "
-        f"skipped={len(skipped)} failed={len(failed) + rejected}"
+        f"skipped={len(skipped)} failed={len(failed) + rejected} "
+        f"warnings={sum(len(r.warnings) for r in results) + warned}"
     )
     return 1 if failed or rejected else 0
 
@@ -481,11 +589,15 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         f"Converting {len(sources)} file(s) -> {args.output}",
         file=sys.stderr,
     )
-    stems = output_stems(sources)
+    stems = output_stems(sources, args.output, save_ir=args.ir, parse_only=args.parse_only,
+                         skip_existing=args.skip_existing)
+    warned = len(warnings)
     for src, stem in stems.items():
-        if stem != (src.stem.strip() or src.stem):
-            print(f"[warn] {src}: output named {stem}.md (another input has the same name)",
-                  file=sys.stderr)
+        if stem != _base_stem(src):
+            name = f"{stem}.ir.json" if args.parse_only else f"{stem}.md"
+            print(f"[warn] {src}: output named {name} (another input or an existing file "
+                  "has that name; it was kept)", file=sys.stderr)
+            warned += 1
     opts = {
         "stems": stems,
         "no_images": args.no_images,
@@ -497,7 +609,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         "strikethrough": args.strikethrough,
     }
     results = run_batch(sources, args.output, opts, args.workers)
-    return print_summary(results, rejected=len(problems))
+    return print_summary(results, rejected=len(problems), warned=warned)
 
 
 def _verify(src: Path, args) -> int:

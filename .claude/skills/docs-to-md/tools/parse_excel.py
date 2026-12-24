@@ -263,8 +263,10 @@ def is_section_header(row_values):
             candidate_text = str(v).strip()
             break
 
-    # A number cell (version 1.1, a count) is data, never a heading.
-    if candidate_text is None or isinstance(row_values[candidate_idx], (int, float)):
+    # A number cell (version 1.1, a count) or an image file name (1.png) is data,
+    # never a heading.
+    if (candidate_text is None or isinstance(row_values[candidate_idx], (int, float))
+            or _IMG_FILENAME_RE.match(candidate_text)):
         return False, None
 
     if not any(p.match(candidate_text) for p in PROFILE.section_number_re):
@@ -303,8 +305,10 @@ def is_sub_section_header(row_values):
             candidate_text = str(v).strip()
             break
 
-    # A number cell (version 1.1, a count) is data, never a heading.
-    if candidate_text is None or isinstance(row_values[candidate_idx], (int, float)):
+    # A number cell (version 1.1, a count) or an image file name (1.png) is data,
+    # never a heading.
+    if (candidate_text is None or isinstance(row_values[candidate_idx], (int, float))
+            or _IMG_FILENAME_RE.match(candidate_text)):
         return False, None
 
     if not any(p.match(candidate_text) for p in PROFILE.subsection_number_re):
@@ -414,13 +418,17 @@ def _is_label_row(rows, active_cols):
 # Gap splitting and content-type splitting
 # ─────────────────────────────────────────────────────────────────────────────
 
-def split_by_gaps(rows_with_nums, min_gap=2, bordered_rows=None):
+def split_by_gaps(rows_with_nums, min_gap=2, bordered_rows=None,
+                  hidden_rows=frozenset(), struck_rows=frozenset()):
     """
     Split list of (row_num, row_data) into blocks by row number gaps.
     If gap between consecutive content rows > min_gap, start a new block.
 
     bordered_rows: set of row numbers with border formatting. Gap rows that are
     mostly bordered are treated as empty-but-inside-table rows → no split.
+    hidden_rows, struck_rows: hidden and fully struck row numbers. They do not
+    count toward the length of a gap. The border check looks at hidden rows like
+    at blank ones, but not at struck rows: those held content, they are no gap.
     """
     if not rows_with_nums:
         return []
@@ -431,13 +439,13 @@ def split_by_gaps(rows_with_nums, min_gap=2, bordered_rows=None):
     for i in range(1, len(rows_with_nums)):
         prev_num = rows_with_nums[i - 1][0]
         curr_num = rows_with_nums[i][0]
-        gap = curr_num - prev_num
+        gap_row_nums = [r for r in range(prev_num + 1, curr_num) if r not in struck_rows]
+        gap = sum(1 for r in gap_row_nums if r not in hidden_rows) + 1
 
         if gap > min_gap:
             # Check if gap rows are inside a bordered table (empty rows with borders)
             if bordered_rows:
-                gap_row_nums = range(prev_num + 1, curr_num)
-                total_gap = len(list(gap_row_nums))
+                total_gap = len(gap_row_nums)
                 bordered_in_gap = sum(1 for r in gap_row_nums if r in bordered_rows)
                 if total_gap > 0 and bordered_in_gap / total_gap >= 0.5:
                     # Majority of gap rows have borders → keep in same block
@@ -977,26 +985,34 @@ def _header_kind(row_data):
     return None
 
 
-def _numbered_data_rows(entries):
+def _numbered_data_rows(entries, left_out=frozenset()):
     """Rows that look like numbered headings but are rows of a table or list.
 
     A heading candidate is data when the row directly above or below is a
     candidate of the same kind in the same column (a numbered run: 1., 2., 3.
     or 1.0, 1.1, 1.2), or when it has two cells right under a row of two or
-    more cells (a table row).
+    more cells (a table row). Rows in left_out (hidden, fully struck) are
+    passed over when looking for the row above or below.
     """
+    def neighbour(r, step):
+        r += step
+        while r in left_out:
+            r += step
+        return r
+
     by_row = {r: rd for r, rd, _, _ in entries}
     kinds = {r: _header_kind(rd) for r, rd in by_row.items()}
     demoted = set()
     for r, kind in kinds.items():
         if kind is None:
             continue
-        if kinds.get(r - 1) == kind or kinds.get(r + 1) == kind:
+        prev = neighbour(r, -1)
+        if kinds.get(prev) == kind or kinds.get(neighbour(r, 1)) == kind:
             demoted.add(r)
             continue
-        above = by_row.get(r - 1)
+        above = by_row.get(prev)
         n_here = sum(1 for v in by_row[r] if v is not None and str(v).strip())
-        if above is not None and n_here >= 2 and kinds.get(r - 1) is None and sum(
+        if above is not None and n_here >= 2 and kinds.get(prev) is None and sum(
                 1 for v in above if v is not None and str(v).strip()) >= 2:
             demoted.add(r)
     return demoted
@@ -1019,13 +1035,21 @@ def _level_from_section_number(title: str, base: int = 3) -> int:
     return min(base + depth - 1, 6)
 
 
+def _left_out_message(name, rows, cols, struck, image_names):
+    counts = [(rows, 'hidden row(s)'), (cols, 'hidden column(s)'),
+              (struck, 'struck-through cell(s)'), (image_names, 'image-name cell(s)')]
+    parts = [f'{n} {what}' for n, what in counts if n]
+    return f'sheet "{name}": left out {", ".join(parts)}' if parts else None
+
+
 def _parse_sheet(ws, debug=False, strikethrough='preserve', has_drawings=None,
-                 formula_ws=None, uncached=frozenset(), source_name=''):
+                 formula_ws=None, uncached=frozenset(), source_name='', warnings=None):
     """Parse one sheet into an IR sheet dict.
 
     formula_ws / uncached: the same sheet loaded with formulas and the
     coordinates of formula cells saved without a value; those cells show
     their formula text (`=A1+B1`) instead of an empty cell.
+    warnings: list that gets one message when cells with a value are left out.
     """
     large_sheet = ws.max_row > _LARGE_SHEET_THRESHOLD
     if large_sheet:
@@ -1054,7 +1078,16 @@ def _parse_sheet(ws, debug=False, strikethrough='preserve', has_drawings=None,
     cell_map = {}
     all_entries = []
     struck = set()   # (row, index in row_data) of removed strikethrough cells
-    views = {}       # row -> row values without removed cells (heading detection)
+    views = {}       # row -> row values without removed cells
+    hidden_rows, struck_rows = set(), set()  # left out: they do not end a table
+    # Left out although they hold a value; reported in `warnings`.
+    n_rows = n_struck = n_images = 0
+    cols_with_value = set()
+
+    def holds_value(cell):
+        return (cell.value is not None and str(cell.value).strip() != ''
+                or cell.coordinate in uncached)
+
     for row_cells in ws.iter_rows():
         if not row_cells:
             continue
@@ -1062,6 +1095,8 @@ def _parse_sheet(ws, debug=False, strikethrough='preserve', has_drawings=None,
         # Skip hidden rows
         rd = ws.row_dimensions.get(r)
         if rd and getattr(rd, 'hidden', False):
+            hidden_rows.add(r)
+            n_rows += any(holds_value(cell) for cell in row_cells)
             continue
 
         row_data = []
@@ -1069,6 +1104,8 @@ def _parse_sheet(ws, debug=False, strikethrough='preserve', has_drawings=None,
             c = cell.column
             if c in hidden_cols:
                 row_data.append(None)
+                if c not in cols_with_value and holds_value(cell):
+                    cols_with_value.add(c)
                 continue
             cell_map[(r, c)] = cell
             val = cell.value
@@ -1080,26 +1117,46 @@ def _parse_sheet(ws, debug=False, strikethrough='preserve', has_drawings=None,
                     cell.value = val = f
             # Whole-cell strikethrough removed: the cell renders empty but keeps
             # its place in the row; it never makes the row a heading.
-            if (strikethrough == 'remove' and val is not None
-                    and not (_CellRichText and isinstance(val, _CellRichText))
-                    and has_strikethrough(cell)):
-                struck.add((r, len(row_data)))
-            # Filter standalone image filename placeholders (e.g. "IMG_0001.JPG").
-            # These are text labels in cells marking where images should appear;
-            # the actual images are captured as shapes by extract_shapes (--shapes).
-            if val is not None and _IMG_FILENAME_RE.match(str(val).strip()):
-                val = None
+            if strikethrough == 'remove' and val is not None:
+                if _CellRichText and isinstance(val, _CellRichText):
+                    kept = _format_rich_text(val, cell, 'remove')
+                    if not kept:
+                        struck.add((r, len(row_data)))
+                    n_struck += kept != _format_rich_text(val, cell, 'ignore')
+                elif has_strikethrough(cell):
+                    struck.add((r, len(row_data)))
+                    n_struck += bool(str(val).strip())
             row_data.append(val)
 
-        has_content = any(v is not None and str(v).strip() for v in row_data)
+        # Filter standalone image filename placeholders (e.g. "IMG_0001.JPG" alone
+        # in its row). These are text labels marking where images should appear;
+        # the actual images are captured as shapes by extract_shapes (--shapes).
+        filled = [i for i, v in enumerate(row_data) if v is not None and str(v).strip()]
+        if (len(filled) == 1 and (r, filled[0]) not in struck
+                and _IMG_FILENAME_RE.match(str(row_data[filled[0]]).strip())):
+            row_data[filled[0]] = None
+            filled = []
+            n_images += 1
+
         view = [None if (r, i) in struck else v for i, v in enumerate(row_data)]
         views[r] = view
+        has_content = any(v is not None and str(v).strip() for v in view)
+        if filled and not has_content:
+            struck_rows.add(r)
         is_hdr, hdr_text = is_section_header(view)
 
         if has_content or is_hdr:
             all_entries.append((r, row_data, is_hdr, hdr_text))
 
-    demoted = _numbered_data_rows([(r, views[r], h, t) for r, _, h, t in all_entries])
+    message = _left_out_message(ws.title, n_rows, len(cols_with_value), n_struck, n_images)
+    if ws.sheet_state != 'visible':  # skipped as a whole
+        message = (f'hidden sheet "{ws.title}" left out'
+                   if any(holds_value(cell) for row in ws.iter_rows() for cell in row) else None)
+    if message and warnings is not None:
+        warnings.append(message)
+
+    demoted = _numbered_data_rows([(r, views[r], h, t) for r, _, h, t in all_entries],
+                                  hidden_rows | struck_rows)
     all_entries = [
         (r, rd, is_hdr and r not in demoted, txt) for r, rd, is_hdr, txt in all_entries
     ]
@@ -1134,7 +1191,8 @@ def _parse_sheet(ws, debug=False, strikethrough='preserve', has_drawings=None,
             if rows_with_nums:
                 blocks = split_by_gaps(
                     rows_with_nums, min_gap=_MIN_GAP,
-                    bordered_rows=bordered_rows
+                    bordered_rows=bordered_rows,
+                    hidden_rows=hidden_rows, struck_rows=struck_rows
                 )
                 for block in blocks:
                     b = _build_block(
@@ -1177,7 +1235,8 @@ def _parse_sheet(ws, debug=False, strikethrough='preserve', has_drawings=None,
                     if sub_rows:
                         blocks = split_by_gaps(
                             sub_rows, min_gap=_MIN_GAP,
-                            bordered_rows=bordered_rows
+                            bordered_rows=bordered_rows,
+                            hidden_rows=hidden_rows, struck_rows=struck_rows
                         )
                         for block in blocks:
                             b = _build_block(
@@ -1196,7 +1255,8 @@ def _parse_sheet(ws, debug=False, strikethrough='preserve', has_drawings=None,
                     if sub_rows:
                         blocks = split_by_gaps(
                             sub_rows, min_gap=_MIN_GAP,
-                            bordered_rows=bordered_rows
+                            bordered_rows=bordered_rows,
+                            hidden_rows=hidden_rows, struck_rows=struck_rows
                         )
                         for block in blocks:
                             b = _build_block(
@@ -1358,7 +1418,7 @@ def _build_excel_metadata(file_path, wb):
     doc_type = PROFILE.infer_doc_type(filename, default="Excel-Design")
 
     version_match = _VERSION_RE.search(filename)
-    version = version_match.group(1) if version_match else "1.0"
+    version = version_match.group(1) if version_match else ""
 
     tags = ["excel", "design"]
 
@@ -1405,7 +1465,8 @@ def parse_excel(file_path, debug=False, strikethrough='remove'):
             "metadata": {title, type, source, date, domain, tags},
             "sheets": [...],
             "entities": [],
-            "semantic_structure": {...}
+            "semantic_structure": {...},
+            "_warnings": [what was left out, one message per sheet]
         }
 
     Note: top-level `blocks[]` and `hierarchy.sections[]` are added by
@@ -1435,6 +1496,7 @@ def parse_excel(file_path, debug=False, strikethrough='remove'):
         "semantic_structure": {
             "sections": [], "relationships": [], "dependencies": [],
         },
+        "_warnings": [],
     }
 
     for sheet_idx, sheet_name in enumerate(wb.sheetnames, 1):
@@ -1448,6 +1510,7 @@ def parse_excel(file_path, debug=False, strikethrough='remove'):
             formula_ws=formula_wb[sheet_name] if str(sheet_idx) in uncached else None,
             uncached=uncached.get(str(sheet_idx), set()),
             source_name=Path(file_path).name,
+            warnings=ir["_warnings"],
         )
         ir["sheets"].append(sheet_ir)
 

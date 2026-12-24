@@ -24,7 +24,8 @@ sheets[]. Both shapes coexist:
     ir["hierarchy"]["sections"]  ← canonical consumers read this
 
 Block-type mapping (Excel-internal → canonical):
-    heading, paragraph, code, list, table, image  →  unchanged
+    heading, paragraph, code, list, table  →  unchanged
+    image        →  image (path, alt become image_path, caption)
     kv-table     →  table (synthetic headers ["Key","Value"])
     text         →  paragraph (lines joined with indent)
     mixed        →  split into multiple paragraph/code/etc. blocks
@@ -76,7 +77,7 @@ def to_canonical(
         ir["metadata"] = {
             "title": path.stem,
             "type": "Excel-Design",
-            "version": "1.0",
+            "version": "",
             "source": ir.get("source", path.name),
             "date": mtime,
             "project": "",
@@ -288,6 +289,10 @@ def _normalize_canonical(
         md.setdefault(k, v)
     out["metadata"] = md
 
+    if out.get("type") == "image":
+        out["image_path"] = out.pop("path", "")
+        out["caption"] = out.pop("alt", "")
+
     if "content" not in out or out["content"] is None:
         btype = out.get("type")
         if btype == "table":
@@ -302,7 +307,7 @@ def _normalize_canonical(
         elif btype == "list":
             out["content"] = "\n".join(out.get("items", []))
         elif btype == "image":
-            out["content"] = out.get("caption", "") or out.get("path", "")
+            out["content"] = out["caption"] or out["image_path"]
         else:
             out["content"] = ""
     else:

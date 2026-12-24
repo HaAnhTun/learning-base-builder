@@ -43,7 +43,7 @@ if str(_TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(_TOOLS_DIR))
 
 from corpus_profile import PROFILE  # noqa: E402
-from parse_pdf import _build_hierarchy, sanitize_stem  # noqa: E402
+from parse_pdf import _build_hierarchy  # noqa: E402
 
 _VERSION_RE = re.compile(r"v(\d+\.\d+)")
 _A_NS = "{http://schemas.openxmlformats.org/drawingml/2006/main}"
@@ -76,7 +76,7 @@ def _build_metadata(prs, pptx_path: Path) -> Dict[str, Any]:
     return {
         "title": title,
         "type": PROFILE.infer_doc_type(filename, default="PowerPoint"),
-        "version": m.group(1) if m else "1.0",
+        "version": m.group(1) if m else "",
         "date": date_iso,
         "project": "",
         "domain": [],
@@ -283,24 +283,25 @@ def _chart_blocks(chart) -> List[Dict[str, Any]]:
 
 
 def _picture_block(
-    shape, slide_num: int, idx: int, images_dir: Path, stem: str,
+    shape, slide_num: int, idx: int, images_dir: Path,
 ) -> Optional[Dict[str, Any]]:
     try:
         image = shape.image
     except (AttributeError, ValueError):  # empty picture placeholder
         return None
     images_dir.mkdir(parents=True, exist_ok=True)
-    name = f"slide{slide_num}_img{idx}.{image.ext}"
-    (images_dir / name).write_bytes(image.blob)
+    img_path = images_dir / f"slide{slide_num}_img{idx}.{image.ext}"
+    img_path.write_bytes(image.blob)
     return {
         "type": "image",
-        "image_path": f"images/{stem}/{name}",
+        # Relative to the output folder, so Markdown links resolve from there.
+        "image_path": img_path.relative_to(images_dir.parent.parent).as_posix(),
         "caption": shape._element._nvXxPr.cNvPr.get("descr", "").strip(),  # alt text
     }
 
 
 def _slide_blocks(
-    slide, slide_num: int, images_dir: Optional[Path], stem: str,
+    slide, slide_num: int, images_dir: Optional[Path],
     slide_height: int, footers: Set[str],
 ) -> List[Dict[str, Any]]:
     # Shapes are matched by XML element, never by shape_id: generators such
@@ -329,7 +330,7 @@ def _slide_blocks(
             blocks.extend(_chart_blocks(shp.chart))
         elif hasattr(shp, "image"):
             if images_dir is not None:
-                img = _picture_block(shp, slide_num, n_img, images_dir, stem)
+                img = _picture_block(shp, slide_num, n_img, images_dir)
                 if img:
                     blocks.append(img)
                     n_img += 1
@@ -361,14 +362,13 @@ def parse_pptx(
     pptx_path = Path(pptx_path)
     prs = Presentation(str(pptx_path))
     metadata = _build_metadata(prs, pptx_path)
-    stem = sanitize_stem(pptx_path.stem)
 
     blocks: List[Dict[str, Any]] = [
         {"type": "heading", "level": 1, "content": metadata["title"]}
     ]
     footers = _repeated_footers(prs)
     for n, slide in enumerate(prs.slides, start=1):
-        blocks.extend(_slide_blocks(slide, n, images_dir, stem, prs.slide_height, footers))
+        blocks.extend(_slide_blocks(slide, n, images_dir, prs.slide_height, footers))
 
     ir: Dict[str, Any] = {
         "document_id": str(uuid.uuid4()),
