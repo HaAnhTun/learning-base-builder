@@ -5,6 +5,7 @@ build on it: bug fixing, validation, schema changes across layers, review of ind
 """
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -369,6 +370,16 @@ def unittest_run(root, extra_dirs=()):
     return code == 0, out
 
 
+STATE_LINES = {
+    "<one or two lines: what this project": "Tasks app: tiny stdlib task tracker (sqlite3 + http.server); keep it dependency-free.",
+    "<where things stand": "Base app with CRUD API and a static page; unit tests pass.",
+    "1. <ordered next steps": "- (none)",
+    "<finished items": "- (none)",
+    "<the unwritten conventions": "- (none)",
+    "<one entry per session": "- (none)",
+}
+
+
 def install_skills(root, pointer=None, investigator=None):
     """Skills arm: copy the four skills, run the project installer, optionally add the activation pointer
     line to the CLAUDE.md block and an investigator agent definition (text of the file)."""
@@ -378,8 +389,11 @@ def install_skills(root, pointer=None, investigator=None):
     run([sys.executable, str(dest / "project-state" / "scripts" / "install.py"), str(root)], root, check=True)
     state = Path(root) / ".claude" / "state" / "STATE.md"
     text = state.read_text(encoding="utf-8")
-    state.write_text(text.replace("<one or two lines: what this project delivers, and what is out of scope>", "Tasks app: tiny stdlib task tracker (sqlite3 + http.server); keep it dependency-free.")
-                     .replace("<where things stand right now, in 2-4 lines>", "Base app with CRUD API and a static page; unit tests pass."), encoding="utf-8", newline="\n")
+    for start, filled in STATE_LINES.items():  # a line left unfilled makes the Stop hook ask for `init`
+        text, count = re.subn(r"(?m)^%s.*>$" % re.escape(start), lambda _: filled, text)
+        if count != 1:
+            raise RuntimeError("STATE.md template: no single line starts with %r" % start)
+    state.write_text(text, encoding="utf-8", newline="\n")
     if pointer:
         claude = Path(root) / "CLAUDE.md"
         claude.write_text(claude.read_text(encoding="utf-8").replace("<!-- project-state:end -->", pointer.strip() + "\n<!-- project-state:end -->"), encoding="utf-8", newline="\n")

@@ -12,10 +12,10 @@ head: <head>
 - (none)
 
 ## Next
-1. <ordered next steps, at most 7>
+1. <ordered next steps>
 
 ## Done
-<the 10 most recent finished items, one "- " line each that starts with its date (YYYY-MM-DD) and ends with its verification evidence; older ones move to archive/YYYY-MM.md>
+<finished items, newest first, in the form update step 4 of the project-state procedure gives>
 
 ## Open questions
 - (none)
@@ -24,4 +24,4 @@ head: <head>
 <the unwritten conventions and traps a new session would otherwise rediscover>
 
 ## Last session
-<three lines: what was done, what was left half-done, what to do first>
+<one entry per session: date and task, what was done, what was left half-done, what to do first>

@@ -43,6 +43,9 @@ Skill áp các luật của bốn skill trên (nguồn: khóa CCAR, CCA-F D1-D5)
 - `.claude/state/archive/`: phần Done đã cũ.
 - Hook Stop chặn dừng đúng một lần nếu file làm việc đổi mà STATE.md chưa cập nhật, hoặc STATE.md quá 80 dòng hoặc 8.000 ký tự, hoặc có commit mới chạm file dự án sau `head:`. Nếu state chứa chuỗi giống secret thì chặn mỗi lần, không in giá trị ra.
 - Hook Stop còn kiểm **cấu trúc** STATE.md (đủ 8 mục bắt buộc, có `updated:` và `head:`, Done ≤10 mục, Next ≤7 mục) trong cùng lần nhắc một-lần-mỗi-phiên. Chạy tay: `python .claude/skills/project-state/scripts/state_hook.py check` in báo cáo (số dòng, cấu trúc, độ tươi, vị trí secret, không bao giờ in giá trị secret).
+- `check` và hook Stop còn báo `unfilled` khi STATE.md vẫn còn dòng mẫu `<...>` hoặc dấu `?` chưa điền.
+- Hook PreToolUse canh các file trong `.claude/state/` trước mỗi lần Edit/Write: từ chối nội dung giống secret, và nếu STATE.md do phiên khác ghi lần cuối thì chép bản đó sang `.claude/state/archive/STATE.prev.md` trước khi ghi đè. Lệnh Bash ghi file không đi qua lớp này, chỉ được hook Stop quét lại.
+- Installer giữ bản trước của `settings.json` và `CLAUDE.md` thành `<tên>.project-state.bak`. Dự án đã cài từ trước phải chạy lại installer thì lớp canh này mới bật.
 - Cảnh báo `STALE` khi state quá 14 ngày hoặc repo đã đi quá 30 commit so với `head:` đã ghi; khi chỉ có vài commit mới thì hiện một dòng `NOTE` kèm tiêu đề các commit đó để agent đối chiếu trước khi tin state.
 - Agent không tự commit state; bạn quyết định khi nào commit.
 
