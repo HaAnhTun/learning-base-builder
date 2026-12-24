@@ -101,3 +101,6 @@ The user asked for a skill that audits skill sets against the CCAR-F practice co
 
 ## 2026-12-23 skill-auditor: overload prediction by a flow mapper plus a script
 The audit judged steps one by one and never summed load. Chosen (user approved): a flow-mapper role records facts per step after the units are verified, flow_load.py computes load and risk levels (thresholds live only there), high = NG on the new item WF-13, medium = shown only. Rejected: WF-13 alone (no diagram or figures, verdicts drift between runs); giving the map to the analyzer (overloads it). It is a prediction from text, not a measurement.
+
+## 2026-12-24 project-state: parallel sessions merge by block-wise Edit; a hook guards the state files
+Status: active. Five audit rounds showed that comparing with a saved copy (STATE.prev.md, cksum) failed whenever two sessions interleaved, and each added condition opened the next hole. Chosen: STATE.md is written with Edit, block by block, which fails when the lines changed; one rule says what a session may change. A PreToolUse guard on Edit/Write refuses secrets under .claude/state and keeps another session's version as a safety copy. The user chose to enable it for every project. Rejected: a lock file (stale locks, nothing enforces it for Bash or Kiro); the copy comparison as the merge rule.
