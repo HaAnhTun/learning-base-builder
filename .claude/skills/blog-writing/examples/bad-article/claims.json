@@ -1,0 +1,10 @@
+{
+  "provenance": "unknown",
+  "claims": [
+    { "id": "c1", "quote": "hệ thống chạy ổn định ở production", "kind": "fact", "status": "PLANNED", "source": "infra/ecs-task.json:3", "evidence": "" },
+    { "id": "c2", "quote": "triển khai hệ thống lên ECS Fargate", "kind": "fact", "status": "IMPLEMENTED", "source": "infra/ecs-task.json:3", "evidence": "" },
+    { "id": "c3", "quote": "Hệ thống luôn chạy chắc chắn", "kind": "fact", "status": "TESTED", "source": "conversation", "evidence": "ok" },
+    { "id": "c4", "quote": "mình đã mất ba đêm để debug", "kind": "experience", "status": "ASSUMED", "source": "knowledge", "evidence": "" },
+    { "id": "c5", "quote": "Lambda có thời gian chạy tối đa 15 phút", "kind": "external", "status": "IMPLEMENTED", "source": "knowledge", "evidence": "" }
+  ]
+}

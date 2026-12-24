@@ -1,0 +1,10 @@
+{
+  "family": "relay-worker",
+  "cpu": "512",
+  "memory": "1024",
+  "networkMode": "awsvpc",
+  "requiresCompatibilities": ["FARGATE"],
+  "containerDefinitions": [
+    { "name": "worker", "image": "REPLACE_WITH_IMAGE", "essential": true }
+  ]
+}

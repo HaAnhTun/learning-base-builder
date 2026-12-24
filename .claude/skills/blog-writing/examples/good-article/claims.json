@@ -1,0 +1,69 @@
+{
+  "provenance": "own",
+  "claims": [
+    {
+      "id": "c1",
+      "quote": "nó không bao giờ publish, không đổi trạng thái, không đổi tác giả, ngôn ngữ hay slug của bài đã có",
+      "kind": "fact",
+      "status": "IMPLEMENTED",
+      "source": "backend/src/main/java/com/blog/postimport/service/PostImportService.java:114",
+      "evidence": "class javadoc states it; a new post gets status draft at line 2017"
+    },
+    {
+      "id": "c2",
+      "quote": "Hai key status và featured trong front matter vẫn được đọc, nhưng bị bỏ qua",
+      "kind": "fact",
+      "status": "IMPLEMENTED",
+      "source": "backend/src/main/java/com/blog/postimport/format/PostKey.java:10",
+      "evidence": ""
+    },
+    {
+      "id": "c3",
+      "quote": "Nếu slug trùng với một bài đang có, importer hiểu đó là cập nhật bài đó",
+      "kind": "fact",
+      "status": "IMPLEMENTED",
+      "source": "docs/post-file-format.md:131",
+      "evidence": "the authoring doc says the same at docs/ai-article-authoring.md:94"
+    },
+    {
+      "id": "c4",
+      "quote": "import kiểm định dạng, không kiểm một câu có đúng hay không",
+      "kind": "fact",
+      "status": "IMPLEMENTED",
+      "source": "docs/ai-article-authoring.md:22",
+      "evidence": ""
+    },
+    {
+      "id": "c5",
+      "quote": "phía backend không đọc cú pháp block",
+      "kind": "fact",
+      "status": "IMPLEMENTED",
+      "source": "docs/content-blocks.md:903",
+      "evidence": ""
+    },
+    {
+      "id": "c6",
+      "quote": "tối đa 40 entry trong một ZIP",
+      "kind": "figure",
+      "status": "IMPLEMENTED",
+      "source": "backend/src/main/java/com/blog/postimport/format/PostFileLimits.java:78",
+      "evidence": ""
+    },
+    {
+      "id": "c8",
+      "quote": "importer của blog luôn tạo bản nháp, không bao giờ publish",
+      "kind": "fact",
+      "status": "IMPLEMENTED",
+      "source": "backend/src/main/java/com/blog/postimport/service/PostImportService.java:114",
+      "evidence": "same line as c1"
+    },
+    {
+      "id": "c7",
+      "quote": "Một gói chỉ chứa một bài, nên hai bản dịch của cùng một bài là hai gói với hai slug khác nhau",
+      "kind": "fact",
+      "status": "IMPLEMENTED",
+      "source": "docs/ai-article-authoring.md:34",
+      "evidence": "package = exactly one Markdown file; slugs are unique across languages (docs/CONTENT-AND-I18N.md:64)"
+    }
+  ]
+}
