@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="{{LANG}}">
+<head>
+<meta charset="utf-8">
+<title>cover</title>
+<style>
+  /* Canvas 1280 x 672 CSS px (ratio of the article hero). cover.mjs renders it at 2x. Keep text inside x 100..1180: the list thumbnail crops the sides to 3:2. */
+  html, body { margin: 0; width: 1280px; height: 672px; overflow: hidden; }
+  body {
+    position: relative;
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, "Helvetica Neue", sans-serif;
+    color: #f5f7fa;
+    background: linear-gradient(135deg, hsl({{HUE}} 38% 11%) 0%, hsl({{HUE2}} 42% 17%) 100%);
+  }
+  .motif { position: absolute; inset: 0; width: 1280px; height: 672px; }
+  .frame { position: absolute; left: 120px; right: 120px; top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: center; }
+  .kicker { font-size: 22px; letter-spacing: 0.14em; text-transform: uppercase; color: hsl({{HUE}} 80% 72%); margin-bottom: 26px; }
+  .kicker::before { content: ""; display: inline-block; width: 44px; height: 3px; background: hsl({{HUE}} 80% 62%); vertical-align: middle; margin-right: 16px; }
+  h1 { margin: 0; font-weight: 700; font-size: {{TITLE_SIZE}}px; line-height: 1.16; letter-spacing: -0.01em; max-width: 960px; text-wrap: balance; }
+  .sub { margin-top: 26px; font-size: 26px; line-height: 1.4; color: hsl({{HUE}} 20% 80%); max-width: 860px; }
+</style>
+</head>
+<body>
+<svg class="motif" viewBox="0 0 1280 672" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">{{MOTIF}}</svg>
+<div class="frame">
+  <div class="kicker">{{KICKER}}</div>
+  <h1>{{TITLE}}</h1>
+  <div class="sub">{{SUBTITLE}}</div>
+</div>
+</body>
+</html>
