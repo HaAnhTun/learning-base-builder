@@ -17,7 +17,7 @@ Pick one purpose; the evidence decides, not habit. Most articles are not tutoria
 
 Angles with value: a technical problem and its fix; an architecture decision and its trade-off; a mistake and the lesson; a procedure that was really followed; a personal view of a technology. The angle must fit what the dossier can prove; an angle that needs experience the sources lack is `NEEDS_INPUT` or is replaced by one they support.
 
-A large body of material becomes a series (the user asks, or the material holds more than about 2,500 words of separable questions): one question per part, 2 to 4 parts, each readable alone. Write the rules in `seo-and-package.md`.
+A large body of material becomes a series (the user asks, or the material holds more than about 2,500 words of separable questions): one question per part, 2 to 4 parts, each readable alone. Follow the series rules in `seo-and-package.md`.
 
 ## Content shape to block
 
@@ -36,14 +36,14 @@ Look for each shape in the material. A shape that is present and left as plain p
 | a directory layout | `file-tree` | the real tree | the layout is not the point |
 | dated events | `timeline` with `event` | dates and facts from sources | the dates are invented to fill it |
 | measured figures | `metrics` with `metric` | each figure has a ledger row | no measurement exists |
-| things to verify, a recap, one sentence worth keeping | `checklist`, `takeaways`, `pullquote` | none | it repeats the text above it |
+| things to verify, what the reader should do or check next, one sentence worth keeping | `checklist`, `takeaways`, `pullquote` | none | it repeats the text above it |
 | an image the session produced | Markdown image with alt and caption, `figure` for wide or attributed | the file exists in the package | the image was not produced; use a `diagram` |
 | several related images | `gallery` (2 to 12) | the files exist | one image tells it |
 | a glossary | the `dl` HTML | none | fewer than three terms |
 | code with a file name or highlighted lines | a fence with `title="..."` and `highlight="..."` | the code is real | |
 | a sourced aside | a footnote `[^1]` | the source | |
 
-Fence labels: the highlighted list is in `ai-article-authoring.md`; anything else uses `text` plus a `title`.
+Fence labels: the highlighted list is in `content-blocks.md`; anything else uses `text` plus a `title`.
 
 ## Richness
 
@@ -58,12 +58,16 @@ Lean toward a rich article whenever the material has the shapes above: a deep di
 
 ## Compositions
 
+Every composition closes as `voice.md` says (a `takeaways` block only for actions, not a recap).
+
 - **Deep dive**: a lead paragraph naming the question; the problem with one `callout` for the constraint; the mechanism with a `diagram` and `code-tabs`; the trade-offs as a `comparison`; what to check as a `checklist`; closing `takeaways` or a single carried-away sentence.
 - **Tutorial**: the outcome in the lead; prerequisites as a short list; `steps` with the commands; a `file-tree` of the result; `details` for troubleshooting; a `callout` where the procedure can lose data.
 - **Experience / retrospective**: the situation; a `compare` before-after; a `timeline` when dated sources exist; the lesson in prose; `takeaways`.
 - **Opinion**: the thesis; the argument in prose; a `comparison` for the strongest alternative; a `details` FAQ for the objections.
 
 ## Syntax traps that fail the import
+
+A reminder only; `BLOG_REPO\docs\` wins (iron rule 8).
 
 - A blank line before and after every block in the text; children of a block follow one another directly.
 - The parent has more colons than its deepest child (`steps` 5, `step` 4, `callout` 3). `tabs`, `timeline`, `metrics` stay at the top level.

@@ -19,9 +19,18 @@ Folder: `<path>` · ZIP: `<slug>.zip` (<bytes>) · Mode: <yolo|workflow> · Date
 | G9 | | | | | |
 | G10 | | | | | |
 
+## Coverage
+
+| Requirement id | Where in the article | Met / gap |
+|---|---|---|
+
 ## Still unverified (claims to confirm, one per line)
 
 - <claim> — <why it is unverified> — <question for the author>
+
+## Source conflicts
+
+- <what disagrees> — <each source and its rank> — <how it was settled>
 
 ## Blocks used
 

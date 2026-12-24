@@ -26,8 +26,8 @@ const lang = article.keys.language ?? 'vi'
 const seed = slugify(article.keys.slug || title)
 let output = resolve(dir, opt('out') ?? 'assets/cover.png')
 
-const chromePath = [process.env.CHROME_PATH, 'C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
-  process.env.LOCALAPPDATA && join(process.env.LOCALAPPDATA, 'Google/Chrome/Application/chrome.exe'),
+const chromePath = [process.env.CHROME_PATH,
+  ...[process.env.ProgramFiles, process.env['ProgramFiles(x86)'], process.env.LOCALAPPDATA].filter(Boolean).map((d) => join(d, 'Google/Chrome/Application/chrome.exe')),
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'].filter(Boolean).find(existsSync)
 if (!chromePath) { console.error('Chrome not found (set CHROME_PATH): skip the cover and leave the cover line out'); process.exit(3) }
 

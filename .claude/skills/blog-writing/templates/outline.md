@@ -8,10 +8,10 @@
 
 ## Outline
 
-| # | Heading (a clause or a question) | Purpose | Evidence rows | Planned block and what it holds |
-|---|---|---|---|---|
-| 1 | (lead, no heading) | | | |
-| 2 | | | f1, f3 | `diagram`: the flow in `src/x.ts:20-60` |
+| # | Heading (a clause or a question) | Purpose | Evidence rows | Planned block and what it holds | Requirements |
+|---|---|---|---|---|---|
+| 1 | (lead, no heading) | | | | |
+| 2 | | | f1, f3 | `diagram`: the flow in `src/x.ts:20-60` | R5 |
 
 ## Block plan
 
