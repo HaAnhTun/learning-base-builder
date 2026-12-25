@@ -2,7 +2,7 @@
 
 Every role is a fresh subagent with one brief built from the template below, filled by the orchestrator. Every role writes exactly one part file under `{OUT}/parts/` and returns only a one-line summary, so the orchestrator holds answers, not reads. `scripts/audit_report.py` validates every part against the contracts here; a part that fails validation is redone, not patched by hand.
 
-Contents: common blocks · analyzer · units verifier · auditor · verifier · judge · recommender · fixer · reauditor · regression · walkthrough · priority rubric.
+Contents: common blocks · analyzer · units verifier · flow mapper · auditor · verifier · judge · recommender · fixer · reauditor · regression · walkthrough · priority rubric.
 
 ## Common blocks
 
@@ -67,11 +67,27 @@ Goal: check the analyzer's tier and unit coverage before any verdict depends on 
 - After it (SKILL.md step 3 owns this): missing units: move `units.json` and `verify-units.json` to `parts/superseded/`, redo the analyzer with them, then the units verifier under a new name; the pair counts as one redo under the redo rule. An overturned tier goes to the judge.
 - Stop: the tier has an outcome and every Markdown file is covered or listed.
 
+## Flow mapper
+
+Goal: record what each step loads and how the steps connect, so the script can draw the workflow and predict where context or workload lowers quality. One per run, after the units and tier are settled; never an auditor of WF-13.
+
+- Context lines: `Units and step cards: {OUT}/parts/units.json. Read no checklist item.`
+- Task: write one entry per `step` unit. Record facts from the text only; the script does the arithmetic and sets the risk levels.
+  - `context`: `main`, or the agent unit id that does the step's work.
+  - `reads`: each file of the target the step makes its context read (not a script it only runs): `path`, `lines` as `[first, last]` when the text limits the read to a section or range, `null` when it does not (a whole-file read), and `evidence` (the instruction to read). Add `"context"` when another context than the step's reads it, e.g. the orchestrator opening a brief. The skill's SKILL.md is counted in `main` from the start; list it only for an agent. For a step with `same_as`, or one that sends the agent to a workflow file, list the part it makes the agent read; the workflow file's own text for that step is a read too. Of branches that exclude each other, list the longest.
+  - `runtime_inputs`: each input that exists only at run time (user documents, tool output, earlier outputs): `name`, `bounded` true when the text limits what is read (a section, a search, a filter, a fixed small file), and `evidence`. Never guess its size.
+  - `rules`: how many separate rules or checklist items the step must check or apply in one pass, counted from the text (command evidence such as `grep -c` when it is a list); `null` when it applies none. Leave out general rules stated elsewhere that the step does not name. A checklist worked through in groups, one pass each, counts its largest group.
+  - `repeats`: when the step does the same substantial work (reading, analysing or drafting) for several items; a one-line edit, flag or status per item is `null`: `over` (what), `count` (`null` when unknown), `independent` true when no item needs another's result (one shared output file, or a numbering an earlier step can hand out, does not make items dependent: each can write its own file and be merged), `parallel` true when the text runs them at the same time in separate contexts; else `null`.
+  - `fresh`: evidence that the step starts in a new context (a new session, a clear, a hand-off by file); else `null`.
+  - `next`: the steps that can follow, `when` for a branch or a loop back; `[]` at the end.
+- Contract `flow.json`: `{"role": "flow-mapper", "agent", "status", "error", "limits", "steps": [{"unit": "W1.03", "context": "main", "reads": [{"path", "lines": [1, 40] or null, "evidence": [E]}], "runtime_inputs": [{"name", "bounded": true, "evidence": [E]}], "rules": {"count": 12, "evidence": [E]} or null, "repeats": {"over", "count", "independent", "parallel", "evidence": [E]} or null, "fresh": [E] or null, "next": [{"to": "W1.04", "when": "<condition, optional>"}]}]}`.
+- Stop: every step unit has exactly one entry.
+
 ## Auditor
 
 Goal: apply checklist items to units and return a verdict per item x unit pair. Assignment plan: SKILL.md step 4.
 
-- Context lines: `Your items: the ### items under "## {GROUP}"` (or the listed ids). `Your units: {UNIT_IDS}` (for WF: the workflow, its steps). `Units and step cards: {OUT}/parts/units.json. Tier: {TIER}.` `Mechanical items (Mechanical: lint) and items required above the tier are filled by the script; skip them.`
+- Context lines: `Your items: the ### items under "## {GROUP}"` (or the listed ids). `Your units: {UNIT_IDS}` (for WF: the workflow, its steps). `Units and step cards: {OUT}/parts/units.json. Tier: {TIER}.` `Mechanical items (Mechanical: lint) and items required above the tier are filled by the script; skip them.` With WF-13 among the items: `Diagram and load figures: {OUT}/flow.md (the map behind them: {OUT}/parts/flow.json).`
 - Task: for every pair of one of your items and one of your units whose kind matches the item's Scope, decide OK, NG or NA by the item's OK when / NG when / NA when, citing the evidence the item asks for. A step item is decided from the step's card first, then from the step text.
 - Extras: a defect you see that no item covers (a wrong count, a contradiction between two files, an impossible instruction) goes in `extras` with its evidence; do not stretch an item to hold it.
 - Contract `audit-{PART}.json`: `{"role": "auditor", "agent", "status", "error", "limits", "results": [{"item": "WF-04", "unit": "W1.03", "verdict": "OK|NG|NA", "reason": "<one or two sentences: which rule, what the text does>", "evidence": [E]}], "extras": [{"title", "reason", "evidence": [E]}]}`. OK and NG need at least one evidence object; NA needs a reason naming the absent precondition and one evidence object showing it is absent (usually the command form).
@@ -81,7 +97,7 @@ Goal: apply checklist items to units and return a verdict per item x unit pair. 
 
 Goal: try to break one auditor's verdicts. One verifier per audit part, never the auditor that wrote it.
 
-- Context lines: `Audit part to verify: {OUT}/parts/{AUDIT_PART}`. `Units and step cards: {OUT}/parts/units.json. Tier: {TIER}.` `Items: those of the audit part's results.` Its extras have the ids `X-<name>-01`, `X-<name>-02` ... in their order in the part, where `<name>` is the part file name between `audit-` and `.json`.
+- Context lines: `Audit part to verify: {OUT}/parts/{AUDIT_PART}`. `Units and step cards: {OUT}/parts/units.json. Tier: {TIER}.` `Items: those of the audit part's results.` With WF-13 results: `Diagram and load figures: {OUT}/flow.md (the map behind them: {OUT}/parts/flow.json)`; for each, check the step's map entry against the text, a missing read or loop included. Its extras have the ids `X-<name>-01`, `X-<name>-02` ... in their order in the part, where `<name>` is the part file name between `audit-` and `.json`.
 - Task: for each result, re-read the cited evidence and the unit, then: for NG, look for text elsewhere in the target that meets the item (a rule in another file counts as criteria.md "How to decide" says); for OK, look for the NG condition the auditor missed and check that the evidence really meets the OK condition, not only mentions the topic; for NA, check that the precondition is truly absent. Rerun each command-form evidence; an output that differs is grounds to overturn. Default to overturn when the evidence does not support the verdict.
 - Contract `verify-{PART}.json`: `{"role": "verifier", "agent", "audit_part": "{AUDIT_PART}", "status", "error", "limits", "confirmed": ["ITEM@UNIT", ...], "overturned": [{"pair": "ITEM@UNIT", "verdict": "OK|NG|NA", "reason", "evidence": [E]}], "extras": [{"id": "X-SD-01", "outcome": "confirmed|refuted", "reason", "evidence": [E]}]}`. An overturn (NA included) and a refuted extra need evidence.
 - Stop: every result of the audit part is in confirmed or overturned, and every extra has an outcome.
@@ -100,7 +116,7 @@ Goal: settle each dispute: an overturned result, a refuted extra, or a disputed 
 Goal: turn the final NG results and confirmed extras into findings: problem, cause, priority, solution. One recommender per run.
 
 - Context lines: `Final results and extras: {OUT}/findings.json (results with final = NG, extras with status confirmed). Tier and recommended architecture: units.json. Items: those of the final NG pairs, read only for their Scope and conditions.` In a fix round after step 9: `Turn these regression and walkthrough entries into new findings, numbered after the last one: {BREAKS_AND_CONFLICTS}.` A new finding cites `"repairs": ["F07"]` when it repairs an approved finding, or `"qa": ["regression.conflicts 3", "walkthrough.breaks 2"]` for the entries it covers, instead of pairs.
-- Task: group NG pairs that share one root cause into one finding (ten steps without a done-when are one finding), name the cause (the missing rule, the wrong order, the absent enforcement, not the symptom), set the priority by the rubric below, and write a solution as the smallest edit that removes the cause: which file, what to add or change, in the target's own language and style. A solution fits the tier: recommend a subagent, a checkpoint file or a validator only when a final NG on AO-01, WF-08 or QV-08 calls for it; removing needless structure is as valid as adding it.
+- Task: group NG pairs that share one root cause into one finding (ten steps without a done-when are one finding), name the cause (the missing rule, the wrong order, the absent enforcement, not the symptom), set the priority by the rubric below, and write a solution as the smallest edit that removes the cause: which file, what to add or change, in the target's own language and style. A solution fits the tier: recommend a subagent, a checkpoint file or a validator only when a final NG on AO-01, WF-08, WF-13 or QV-08 calls for it; for WF-13 start from the suggested fix in {OUT}/flow.md and make it concrete for that step (which section, which groups, what batch size, what the subagent returns); removing needless structure is as valid as adding it.
 - Contract `recommend.json`: `{"role": "recommender", "agent", "status", "error", "limits", "findings": [{"id": "F01", "title", "pairs": ["ITEM@UNIT"], "extras": ["X-SD-01"], "problem", "cause", "priority": "P1|P2|P3", "solution", "files": ["<relative path>"]}]}`. A later round keeps the earlier findings unchanged and appends new ids.
 - Stop: every final NG pair and every confirmed extra is in at least one finding.
 
@@ -118,7 +134,7 @@ Goal: apply approved findings to the copy with the smallest change. Each finding
 
 Goal: check, on the fixed copy, that each approved finding is gone. Never a fixer of the findings it checks.
 
-- Context lines: `Fixed folder: {FIXED} (read-only for you). Findings to check: {FINDING_IDS} with their items, units and original evidence (findings.json); the conditions of the findings' items only, in criteria.md of the run folder. Round: {ROUND}.`
+- Context lines: `Fixed folder: {FIXED} (read-only for you). Findings to check: {FINDING_IDS} with their items, units and original evidence (findings.json); the conditions of the findings' items only, in criteria.md of the run folder. Round: {ROUND}.` For a WF-13 finding add: `Thresholds: the legend of {OUT}/flow.md; its figures describe the original, so recount them on the fixed text.`
 - Task: for each finding, re-apply its items to its units on the fixed text and decide whether the NG condition still holds anywhere; quote the fixed text.
 - Contract `reaudit-{PART}.json`: `{"role": "reauditor", "agent", "status", "error", "limits", "round": {ROUND}, "checks": [{"finding": "F01", "verdict": "OK|NG", "reason", "evidence": [E on the fixed folder]}]}`. The script keeps the check of the highest round per finding.
 - Stop: every assigned finding has a check.

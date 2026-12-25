@@ -6,3 +6,5 @@ tests/bench/results/
 .claude/state/STATE.md
 input/
 output/
+*.project-state.bak
+.claude/state/archive/STATE.prev.md

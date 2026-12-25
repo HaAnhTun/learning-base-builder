@@ -300,7 +300,13 @@ def render_ir(ir):
 
     Returns:
         Markdown string
+
+    Raises:
+        ValueError: `ir` is the flat canonical IR, which has no sheets[].
     """
+    if 'sheets' not in ir:
+        raise ValueError('flat IR (written by --ir): use render_word.py, '
+                         'or pass the output of parse_excel.py')
     source = ir.get('source', 'document')
     # Strip extension for title
     title = source
@@ -351,5 +357,10 @@ if __name__ == '__main__':
     with open(args.file, encoding='utf-8') as f:
         ir = json.load(f)
 
+    try:
+        md = render_ir(ir)
+    except ValueError as e:
+        print(e, file=sys.stderr)
+        sys.exit(1)
     # stdout = rendered MD content (pipeable). Logs go to stderr.
-    print(render_ir(ir))
+    print(md)

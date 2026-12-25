@@ -806,7 +806,6 @@ def main():
         sys.exit(1)
 
     log.info('processing: %s', xlsx_path.name)
-    log.info('output:     %s/', out_base)
 
     results = extract_shapes(str(xlsx_path))
     log.info('done: %d image(s) exported', len(results))

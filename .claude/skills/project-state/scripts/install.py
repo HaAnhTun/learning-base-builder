@@ -8,10 +8,12 @@ Usage: python install.py [project_dir]                 state files + hooks in th
 
 Creates .claude/state/{STATE.md,DECISIONS.md} when missing, merges its hooks into
 .claude/settings.json without touching other keys, and writes the working-agreement block into CLAUDE.md.
-Safe to run again: it replaces its own entries and never overwrites existing state.
+Safe to run again: it replaces its own entries and never overwrites existing state. A settings.json or CLAUDE.md it
+changes is first copied to `<name>.project-state.bak` beside it.
 """
 import json
 import re
+import shutil
 import subprocess
 import sys
 from datetime import date
@@ -25,7 +27,8 @@ HOOKS = {  # event: (matcher, arguments after the script)
     "Stop": (None, ["stop"]),
     "PreCompact": (None, ["pre-compact"]),
     # per-session tracking, so stop judges only this session's own edits when several sessions share the project
-    "PreToolUse": ("Bash", ["track-bash"]),
+    # (PreToolUse on the edit tools guards the state files: no secret, and a copy of another session's STATE.md)
+    "PreToolUse": ("Bash|Edit|Write|MultiEdit", ["track-bash"]),
     "PostToolUse": ("Edit|Write|MultiEdit|NotebookEdit|Bash", ["track"]),
 }
 
@@ -39,8 +42,32 @@ def _head(project_dir):
     return proc.stdout.strip() if proc.returncode == 0 and proc.stdout.strip() else "unknown"
 
 
-def _is_ours(entry):
-    return any("state_hook.py" in " ".join(h.get("args", [])) for h in entry.get("hooks", []))
+def _is_ours(hook):
+    return "state_hook.py" in " ".join([hook.get("command", ""), *hook.get("args", [])])
+
+
+def _without_ours(entries):
+    """The entries minus this skill's hooks; an entry goes only when none of its hooks is left."""
+    kept = []
+    for entry in entries:
+        hooks = entry.get("hooks", [])
+        others = [h for h in hooks if not _is_ours(h)]
+        if len(others) == len(hooks):
+            kept.append(entry)
+        elif others:
+            kept.append({**entry, "hooks": others})
+    return kept
+
+
+def _replace_text(path, text):
+    """Write `text` when it differs from the file, after a copy of the old version."""
+    if path.exists():
+        if path.read_text(encoding="utf-8") == text:
+            return
+        backup = path.with_name(path.name + ".project-state.bak")
+        shutil.copyfile(path, backup)
+        print(f"previous version kept in {backup}")
+    path.write_text(text, encoding="utf-8")
 
 
 def _merge_settings(path, script=HOOK_SCRIPT, extra_args=()):
@@ -55,14 +82,14 @@ def _merge_settings(path, script=HOOK_SCRIPT, extra_args=()):
         data = {}
     hooks = data.setdefault("hooks", {})
     for event, (matcher, sub_args) in HOOKS.items():
-        entries = [e for e in hooks.get(event, []) if not _is_ours(e)]
+        entries = _without_ours(hooks.get(event, []))
         args = [script, *sub_args, *extra_args]
         entry = {"hooks": [{"type": "command", "command": "python", "args": args, "timeout": 15}]}
         if matcher:
             entry = {"matcher": matcher, **entry}
         hooks[event] = entries + [entry]
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    _replace_text(path, json.dumps(data, indent=2, ensure_ascii=False) + "\n")
 
 
 def _write_claude_md(path, block):
@@ -75,7 +102,7 @@ def _write_claude_md(path, block):
             text = text.rstrip("\n") + "\n\n" + block + "\n"
     else:
         text = block + "\n"
-    path.write_text(text, encoding="utf-8")
+    _replace_text(path, text)
 
 
 KIRO_HOOKS = [  # (trigger, matcher, arguments after the script); Kiro has no PreCompact
@@ -131,7 +158,18 @@ def install_user_hooks(settings_path=None):
 
 def install(project_dir, skill_dir=SKILL_DIR, hooks=True, kiro=False):
     project_dir, skill_dir = Path(project_dir), Path(skill_dir)
+    claude_md = project_dir / "CLAUDE.md"
+    if not kiro and claude_md.exists():  # every check comes before the first write
+        try:
+            claude_md.read_text(encoding="utf-8")
+        except ValueError as exc:
+            raise ValueError(f"{claude_md} is not valid UTF-8 ({exc}); fix it first") from exc
     if hooks and not kiro:
+        script = project_dir / HOOK_SCRIPT.replace("${CLAUDE_PROJECT_DIR}/", "")
+        if not script.is_file():  # python exits 2 on a missing script, which blocks Bash calls and stops
+            raise ValueError(f"{script} does not exist, so the hooks could not start; nothing was installed. Copy the "
+                             "project-state skill folder there, or run install.py --user-hooks once and then "
+                             "install.py --state-only in the project.")
         _merge_settings(project_dir / ".claude" / "settings.json")  # validates first; nothing else written if it raises
 
     state_dir = project_dir / ".claude" / "state"
@@ -148,14 +186,11 @@ def install(project_dir, skill_dir=SKILL_DIR, hooks=True, kiro=False):
     if kiro:
         _write_kiro(project_dir, skill_dir)
         return
-    _write_claude_md(project_dir / "CLAUDE.md", (assets / "CLAUDE-block.md").read_text(encoding="utf-8"))
-    script = project_dir / HOOK_SCRIPT.replace("${CLAUDE_PROJECT_DIR}/", "")
-    if hooks and not script.is_file():  # the registered hooks would fail to start; installing still succeeded
-        print(f"WARNING: the hooks call {script.relative_to(project_dir).as_posix()}, which does not exist under "
-              f"{project_dir}. Copy the project-state skill folder there, or the hooks do nothing.")
+    _write_claude_md(claude_md, (assets / "CLAUDE-block.md").read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(errors="backslashreplace")  # printing a path must not stop an install halfway
     flags = {a for a in sys.argv[1:] if a.startswith("--")}
     positional = [a for a in sys.argv[1:] if not a.startswith("--")]
     try:
@@ -166,4 +201,6 @@ if __name__ == "__main__":
         install(target, hooks="--state-only" not in flags, kiro="--kiro" in flags)
     except ValueError as exc:
         sys.exit(str(exc))
+    except OSError as exc:
+        sys.exit(f"{exc}; the install stopped halfway: files it had already written stay, a second run completes them")
     print(f"project-state installed in {Path(target).resolve()}")

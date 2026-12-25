@@ -70,7 +70,7 @@ def extract_document_metadata(doc, docx_path: Path) -> Dict[str, Any]:
     doc_type = PROFILE.infer_doc_type(filename, default="Unknown")
 
     version_match = _VERSION_RE.search(filename)
-    version = version_match.group(1) if version_match else "1.0"
+    version = version_match.group(1) if version_match else ""
 
     tags = PROFILE.tags()
 
@@ -134,6 +134,7 @@ def parse_word(
             "relationships": [],
             "dependencies": [],
         },
+        "_warnings": [],
     }
 
     if images_dir is not None:
@@ -179,7 +180,7 @@ def parse_word(
             block = parse_paragraph(para, doc=doc)
             if images_dir is not None:
                 inline_images = _extract_blips(
-                    para._element, doc, images_dir, image_counter
+                    para._element, doc, images_dir, image_counter, ir["_warnings"]
                 )
             if block is None and not inline_images:
                 skipped += 1
@@ -198,7 +199,7 @@ def parse_word(
             block = parse_table(table)
             if images_dir is not None:
                 inline_images = _extract_blips(
-                    table._element, doc, images_dir, image_counter
+                    table._element, doc, images_dir, image_counter, ir["_warnings"]
                 )
             if block is None and not inline_images:
                 continue
@@ -244,8 +245,9 @@ def _extract_blips(
     doc,
     images_dir: Path,
     image_counter: List[int],
+    warnings: List[str],
 ) -> List[Dict[str, Any]]:
-    """Emit one image block per <a:blip> descendant of `element`."""
+    """Emit one image block per <a:blip> descendant of `element`. Failures go to `warnings`."""
     blocks: List[Dict[str, Any]] = []
     blip_tag = qn("a:blip")
     embed_attr = qn("r:embed")
@@ -257,6 +259,8 @@ def _extract_blips(
         try:
             image_part = doc.part.related_parts[rId]
         except KeyError:
+            image_counter[0] += 1
+            warnings.append(f"image {image_counter[0]} could not be extracted")
             continue
 
         partname = str(image_part.partname)
@@ -268,7 +272,7 @@ def _extract_blips(
         try:
             out_path.write_bytes(image_part.blob)
         except Exception as e:
-            print(f"[WARN] Failed to write image {out_path.name}: {e}", file=sys.stderr)
+            warnings.append(f"image {idx + 1} could not be written: {e}")
             continue
 
         # Path is relative to outputs/ so MD links resolve from there.

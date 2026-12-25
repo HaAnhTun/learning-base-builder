@@ -41,12 +41,6 @@ from corpus_profile import PROFILE  # noqa: E402
 _VERSION_RE = re.compile(r"v(\d+\.\d+)")
 
 
-def sanitize_stem(stem: str) -> str:
-    """Filesystem-safe stem. Keeps alphanumerics, `-`, `.`, `_`."""
-    s = re.sub(r"[^\w\-.]+", "_", stem)
-    return re.sub(r"_+", "_", s).strip("_")
-
-
 # ─────────────────────────────────────────────────────────────────────────────
 # Metadata
 # ─────────────────────────────────────────────────────────────────────────────
@@ -74,7 +68,7 @@ def _build_metadata(doc, pdf_path: Path) -> Dict[str, Any]:
     tags = PROFILE.tags() + ["pdf"]
 
     m = _VERSION_RE.search(filename)
-    version = m.group(1) if m else "1.0"
+    version = m.group(1) if m else ""
 
     meta = doc.metadata or {}
     title = (meta.get("title") or "").strip() or filename.replace("_", " ")
@@ -216,15 +210,16 @@ def _extract_page_images(
     page,
     page_num: int,
     images_dir: Path,
-    sanitized_stem: str,
+    warnings: List[str],
 ) -> List[Dict[str, Any]]:
-    """Extract raster images from the page; save as PNG."""
+    """Extract raster images from the page; save as PNG. Failures go to `warnings`."""
     blocks: List[Dict[str, Any]] = []
     images_dir.mkdir(parents=True, exist_ok=True)
 
     try:
         img_list = page.get_images(full=True)
     except Exception:
+        warnings.append(f"page {page_num + 1}: images could not be extracted")
         return blocks
 
     for idx, img in enumerate(img_list):
@@ -240,13 +235,22 @@ def _extract_page_images(
             pix = None  # free
             blocks.append({
                 "type": "image",
-                "image_path": f"images/{sanitized_stem}/{img_name}",
+                # Relative to the output folder, so Markdown links resolve from there.
+                "image_path": img_path.relative_to(images_dir.parent.parent).as_posix(),
                 "caption": "",
             })
         except Exception:
+            warnings.append(f"page {page_num + 1}: image {idx + 1} could not be extracted")
             continue
 
     return blocks
+
+
+def _no_text_warning(pages: List[int], n_pages: int) -> str:
+    one = len(pages) == 1
+    shown = ", ".join(str(p) for p in pages[:10]) + (", ..." if len(pages) > 10 else "")
+    return (f"{len(pages)} of {n_pages} pages {'has' if one else 'have'} no extractable text "
+            f"({'page' if one else 'pages'} {shown}; blank or scanned, no OCR)")
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -294,18 +298,21 @@ def parse_pdf(
         debug: Emit parse stats to stderr.
 
     Returns:
-        IR dict — identical shape to parse_word's output.
+        IR dict — identical shape to parse_word's output. `_warnings` lists
+        what could not be read.
     """
     pdf_path = Path(pdf_path)
     doc = fitz.open(str(pdf_path))
     # Close in finally: an open handle keeps the PDF locked on Windows.
     try:
+        if doc.needs_pass:
+            raise ValueError("password-protected PDF; remove the password and convert again")
         metadata = _build_metadata(doc, pdf_path)
         n_pages = doc.page_count
 
-        sanitized_stem = sanitize_stem(pdf_path.stem)
-
         blocks: List[Dict[str, Any]] = []
+        warnings: List[str] = []
+        no_text: List[int] = []  # page numbers
 
         # Prepend doc-title heading (level 1) if metadata has one
         pdf_title = metadata["title"]
@@ -318,6 +325,8 @@ def parse_pdf(
             # Tables first (extract before text so text-block geometry knows about them)
             table_blocks = _extract_page_tables(page)
             text_blocks = _extract_page_blocks(page)
+            if not text_blocks:
+                no_text.append(page_num + 1)
 
             # Merge: tables interleaved at end of page (simple — fitz doesn't give us
             # block ordering between tables and text spans without extra work).
@@ -326,9 +335,10 @@ def parse_pdf(
 
             # Images last per page
             if images_dir is not None:
-                blocks.extend(_extract_page_images(
-                    page, page_num, images_dir, sanitized_stem
-                ))
+                blocks.extend(_extract_page_images(page, page_num, images_dir, warnings))
+
+        if no_text:
+            warnings.insert(0, _no_text_warning(no_text, n_pages))
     finally:
         doc.close()
 
@@ -342,6 +352,7 @@ def parse_pdf(
         "semantic_structure": {
             "sections": [], "relationships": [], "dependencies": [],
         },
+        "_warnings": warnings,
     }
 
     if debug:

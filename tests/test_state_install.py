@@ -1,6 +1,7 @@
 """Tests for the project-state installer (.claude/skills/project-state/scripts/install.py)."""
 import importlib.util
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -12,10 +13,14 @@ spec = importlib.util.spec_from_file_location("state_install", SKILL / "scripts"
 inst = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(inst)
 
+HOOK_REL = Path(".claude/skills/project-state/scripts/state_hook.py")
+
 
 @pytest.fixture
 def project(tmp_path):
     subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    (tmp_path / HOOK_REL).parent.mkdir(parents=True)  # the skill copy the project hooks need
+    (tmp_path / HOOK_REL).write_text("# hook", encoding="utf-8")
     return tmp_path
 
 
@@ -42,10 +47,10 @@ def test_existing_state_is_never_overwritten(project):
     assert (project / ".claude/state/STATE.md").read_text(encoding="utf-8") == "mine"
 
 
-def test_registers_three_hook_events_in_exec_form(project):
+def test_registers_all_five_hook_events_in_exec_form(project):
     inst.install(project, skill_dir=SKILL)
     hooks = settings(project)["hooks"]
-    assert set(hooks) >= {"SessionStart", "Stop", "PreCompact"}
+    assert set(hooks) == {"SessionStart", "Stop", "PreCompact", "PreToolUse", "PostToolUse"}
     start = ours(hooks["SessionStart"])[0]
     assert start["matcher"] == "startup|resume|clear|compact"
     cmd = start["hooks"][0]
@@ -64,7 +69,6 @@ def test_install_is_idempotent(project):
 
 
 def test_merge_keeps_foreign_settings_and_hooks(project):
-    (project / ".claude").mkdir()
     existing = {"permissions": {"allow": ["Bash(ls)"]},
                 "hooks": {"Stop": [{"hooks": [{"type": "command", "command": "echo", "args": ["hi"]}]}]}}
     (project / ".claude/settings.json").write_text(json.dumps(existing), encoding="utf-8")
@@ -106,8 +110,29 @@ def test_claude_md_block_names_both_size_caps_the_hook_enforces():
     assert "80 lines and 8,000 characters" in block
 
 
+def test_copies_of_the_update_rules_match_skill_md():
+    skill = (SKILL / "SKILL.md").read_text(encoding="utf-8")
+    block, kiro = ((SKILL / "assets" / name).read_text(encoding="utf-8") for name in ("CLAUDE-block.md", "KIRO-update.md"))
+    shared = ("a task finished", "a decision made", "a plan changed", "irreversible action", "80 lines", "8,000 characters")
+    update_only = ("10 newest", "at most 7", "costly to reverse", "would surprise a newcomer", "chosen over real alternatives")
+    for text, needles in ((skill, shared + update_only), (block, shared), (kiro, shared + update_only)):
+        assert [n for n in needles if n not in text] == []
+
+
+def test_both_update_procedures_hold_the_same_merge_and_gate_rules():
+    skill = (SKILL / "SKILL.md").read_text(encoding="utf-8")
+    kiro = (SKILL / "assets" / "KIRO-update.md").read_text(encoding="utf-8")
+    rules = ("never record work this session did not do", "whichever session wrote them",
+             "The session that writes last merges", "every line you added or changed traces to a step 1 item",
+             "Done as one `- ` line",
+             "the first two rules of step 2 hold", "that file holds what was cut")
+    for text in (skill, kiro):
+        assert [r for r in rules if r not in text] == []
+    assert "fails when the lines it replaces have changed" in skill and "cksum" not in skill  # no compare with a copy
+    assert "Kiro keeps no copy of what you overwrite" in kiro
+
+
 def test_malformed_settings_json_aborts_without_writing(project):
-    (project / ".claude").mkdir()
     (project / ".claude/settings.json").write_text("{ not json", encoding="utf-8")
     with pytest.raises(ValueError):
         inst.install(project, skill_dir=SKILL)
@@ -116,28 +141,95 @@ def test_malformed_settings_json_aborts_without_writing(project):
 
 # --- the registered hook script must exist -------------------------------------------------
 
-HOOK_REL = Path(".claude/skills/project-state/scripts/state_hook.py")
-
-
-def test_warns_when_the_registered_hook_script_is_missing_under_the_project(project, capsys):
-    inst.install(project, skill_dir=SKILL)  # still completes: the warning does not change the outcome
-    out = capsys.readouterr().out
-    assert "WARNING" in out and HOOK_REL.as_posix() in out
-    assert (project / ".claude/settings.json").exists() and (project / ".claude/state/STATE.md").exists()
+def test_missing_hook_script_raises_and_writes_nothing(project):
+    (project / HOOK_REL).unlink()
+    with pytest.raises(ValueError) as exc:
+        inst.install(project, skill_dir=SKILL)
+    for needle in (HOOK_REL.name, "--user-hooks", "--state-only"):
+        assert needle in str(exc.value)
+    assert not (project / ".claude/settings.json").exists() and not (project / ".claude/state").exists()
+    assert not (project / "CLAUDE.md").exists()
 
 
 def test_no_warning_when_the_hook_script_exists_under_the_project(project, capsys):
-    (project / HOOK_REL).parent.mkdir(parents=True)
+    (project / HOOK_REL).parent.mkdir(parents=True, exist_ok=True)
     (project / HOOK_REL).write_text("# hook", encoding="utf-8")
     inst.install(project, skill_dir=SKILL)
     assert "WARNING" not in capsys.readouterr().out
 
 
-def test_command_line_install_warns_but_exits_zero(project):
+def test_command_line_install_exits_one_without_the_hook_script(project):
+    (project / HOOK_REL).unlink()
     proc = subprocess.run([sys.executable, str(SKILL / "scripts" / "install.py"), str(project)],
                           capture_output=True, text=True, encoding="utf-8")
-    assert proc.returncode == 0
-    assert "project-state installed" in proc.stdout and "WARNING" in proc.stdout
+    assert proc.returncode == 1
+    assert "project-state installed" not in proc.stdout and HOOK_REL.name in proc.stderr
+    assert not (project / ".claude/settings.json").exists() and not (project / "CLAUDE.md").exists()
+
+
+def test_undecodable_claude_md_aborts_without_writing(project):
+    (project / "CLAUDE.md").write_bytes(b"caf\xe9\n")
+    with pytest.raises(ValueError, match="CLAUDE.md"):
+        inst.install(project, skill_dir=SKILL)
+    assert (project / "CLAUDE.md").read_bytes() == b"caf\xe9\n"
+    assert not (project / ".claude/settings.json").exists() and not (project / ".claude/state").exists()
+
+
+def test_a_failed_write_says_the_install_stopped_halfway_and_a_second_run_completes_it(project):
+    claude_md = project / "CLAUDE.md"
+    claude_md.write_text("# Mine\n", encoding="utf-8")
+    claude_md.chmod(0o444)
+    if os.access(claude_md, os.W_OK):
+        pytest.skip("this user can write a read-only file")
+    command = [sys.executable, str(SKILL / "scripts" / "install.py"), str(project)]
+    proc = subprocess.run(command, capture_output=True, text=True, encoding="utf-8")
+    claude_md.chmod(0o644)
+    assert proc.returncode == 1 and "project-state installed" not in proc.stdout
+    assert "stopped halfway" in proc.stderr and "CLAUDE.md" in proc.stderr and "Traceback" not in proc.stderr
+    assert (project / ".claude/settings.json").exists()  # why the message must not say that nothing was installed
+
+    assert subprocess.run(command, capture_output=True).returncode == 0
+    assert "project-state:begin" in claude_md.read_text(encoding="utf-8")
+
+
+# --- the user's own hooks and the backups --------------------------------------------------
+
+def write_stop_entry(project, *hooks):
+    data = {"hooks": {"Stop": [{"hooks": list(hooks)}]}}
+    (project / ".claude/settings.json").write_text(json.dumps(data), encoding="utf-8")
+
+
+def test_mixed_entry_keeps_the_users_hook(project):
+    write_stop_entry(project, {"type": "command", "command": "echo", "args": ["hi"]},
+                     {"type": "command", "command": "python", "args": ["x/state_hook.py", "stop"]})
+    inst.install(project, skill_dir=SKILL)
+    entries = settings(project)["hooks"]["Stop"]
+    assert entries[0] == {"hooks": [{"type": "command", "command": "echo", "args": ["hi"]}]}
+    assert len(entries) == 2 and len(ours(entries)) == 1
+
+
+def test_hook_in_command_form_is_replaced_not_doubled(project):
+    write_stop_entry(project, {"type": "command", "command": "python x/state_hook.py stop"})
+    inst.install(project, skill_dir=SKILL)
+    entries = settings(project)["hooks"]["Stop"]
+    assert len(entries) == 1 and len(ours(entries)) == 1
+
+
+def test_changed_files_are_backed_up_and_the_backup_is_named(project, capsys):
+    write_stop_entry(project, {"type": "command", "command": "echo"})
+    (project / "CLAUDE.md").write_bytes(b"# Mine\r\n")
+    old = (project / ".claude/settings.json").read_bytes()
+    inst.install(project, skill_dir=SKILL)
+    out = capsys.readouterr().out
+    for backup, content in ((project / ".claude/settings.json.project-state.bak", old),
+                            (project / "CLAUDE.md.project-state.bak", b"# Mine\r\n")):
+        assert backup.read_bytes() == content and str(backup) in out
+
+
+def test_no_backup_when_nothing_changes(project):
+    inst.install(project, skill_dir=SKILL)
+    inst.install(project, skill_dir=SKILL)
+    assert not list(project.rglob("*.project-state.bak"))
 
 
 def test_state_only_writes_no_project_hooks(project):
@@ -168,7 +260,7 @@ def test_registers_per_session_tracking_hooks(project):
     hooks = settings(project)["hooks"]
     assert ours(hooks["SessionStart"])[0]["hooks"][0]["args"][1:] == ["session-start", "--track"]
     pre, post = ours(hooks["PreToolUse"])[0], ours(hooks["PostToolUse"])[0]
-    assert pre["matcher"] == "Bash" and pre["hooks"][0]["args"][1] == "track-bash"
+    assert pre["matcher"] == "Bash|Edit|Write|MultiEdit" and pre["hooks"][0]["args"][1] == "track-bash"
     assert post["matcher"] == "Edit|Write|MultiEdit|NotebookEdit|Bash" and post["hooks"][0]["args"][1] == "track"
 
 
@@ -203,6 +295,6 @@ def test_kiro_steering_carries_the_update_procedure(project):
     inst.install(project, skill_dir=SKILL, kiro=True)
     steering = (project / ".kiro" / "steering" / "project-state.md").read_text(encoding="utf-8")
     for needle in ("Re-read", "this session's", "`updated:`", "`head:`", "evidence", "DECISIONS.md",
-                   "Last session", "state_hook.py\" check"):
+                   "Last session", "state_hook.py\" check", "Done when"):
         assert needle in steering, needle
     assert "${" not in steering and "<" not in steering.replace("<!--", "")

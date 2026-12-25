@@ -26,6 +26,10 @@ Personal Claude Code skills lab: the user creates, tests and keeps their own ski
 5. Later: move the skills to user level or a plugin once audited (user's choice).
 
 ## Done
+- 2026-12-24: docs-to-md and docs-to-md-exe audited and fixed (592843c; 19 + 15 findings, output/skill-auditor/docs-to-md{,-exe}-20261224/), exe rebuilt: both gates PASS, 499 tests passed, 248 real documents compared old/new exe without regression. --shapes not run with Excel.
+- 2026-12-24: one local branch, master: flow-load fast-forwarded, both old branches deleted, origin's blog-writing commit merged (b2f4d4a), not pushed. Evidence: git branch -a, frontmatter tests 9 passed.
+- 2026-12-24: project-state audited and fixed (2cabb6e; 41 findings, 5 rounds, output/skill-auditor/project-state-20261224/): gate PASS, 391 tests passed; write guard on for all projects (user settings, .bak beside), refused a fake secret live.
+- 2026-12-23: skill-auditor overload prediction (438eb5f; docs/superpowers/specs/2026-12-23-*): flow map, flow.md, item WF-13. Evidence: 346 tests passed; t3 map 76 steps, 13 high.
 - 2026-12-08: Source tags stripped from the four workflow skills (414 x [CCAR NN] / [practice] / [D1-D5] plus the provenance sentences; the 5 mattpocock MIT attribution notes removed too, at the user's request; the source table stays in docs/agent-skills.md); docs/agent-skills.md updated, docs/SPEC.md left as history. Tests: 247 passed (test_udemy_client fails before and after: curl_cffi missing). Committed in 7280e13.
 - 2026-12-08: docs-to-md .pptx support (cf7a3e3): parse_pptx.py, render_list keeps nesting, exe rebuilt with the same pinned libs + python-pptx 1.0.2; pytest 12 passed, frontmatter 7 passed; exe 248/248 real files under D:/cresco/30_TieuChuanHoa.
 - 2026-11-25: Hard baseline (21 sessions, 3.65 USD): bare passed H1-H3, H5, H6 15/15, so nothing is built for orchestration; H4 (decisions only in state) bare 0/3 vs skills 3/3, from the SessionStart hook (docs: DECISIONS.md).

@@ -28,6 +28,7 @@ Skill áp các luật của bốn skill trên (nguồn: khóa CCAR, CCA-F D1-D5)
 
 - Checklist `references/criteria.md`: 4 nhóm, gồm SD (tầng 1, thiết kế skill), WF (tầng 2, thiết kế workflow), AO (tầng 3, điều phối agent) và QV (kiểm soát chất lượng, xác minh). Mỗi item gắn tag 8 tiêu chí: CI Cô lập context, CE Thiết kế context, PS Trạng thái bền vững, RT Truy vết yêu cầu, DP Lập kế hoạch theo dependency, EV Xác minh bằng bằng chứng, IR Review độc lập, CG Cổng kiểm soát. Item cũng ghi luật gốc lấy từ skill nào.
 - Checklist được áp lên từng đơn vị của skill đích: skill, workflow, từng step, từng điểm giao việc cho agent. Riêng step có "step card" trích nguyên văn input, output, điều kiện xong và nhánh lỗi.
+- Trước khi chấm, role `flow-mapper` ghi mỗi step đọc gì, áp bao nhiêu rule, lặp mấy lần. `flow_load.py` tính tải từ số dòng thật, vẽ sơ đồ Mermaid và chỉ ra chỗ dễ giảm chất lượng kèm cách sửa (`flow.md`, mục 2 của report). Mức cao là NG ở WF-13. Đây là dự đoán từ văn bản, không phải kết quả đo.
 - Item được áp theo tier T1/T2/T3, xác định từ độ phức tạp thật của việc và do một agent thứ hai xác nhận: item vượt tier tự thành NA, còn cấu trúc thừa cũng bị tính là NG.
 - Script là phần "code enforces":
   - `skill_lint.py` kiểm frontmatter, đường dẫn gãy, file không được trỏ tới, đường dẫn kiểu cài đặt, secret.
@@ -42,6 +43,9 @@ Skill áp các luật của bốn skill trên (nguồn: khóa CCAR, CCA-F D1-D5)
 - `.claude/state/archive/`: phần Done đã cũ.
 - Hook Stop chặn dừng đúng một lần nếu file làm việc đổi mà STATE.md chưa cập nhật, hoặc STATE.md quá 80 dòng hoặc 8.000 ký tự, hoặc có commit mới chạm file dự án sau `head:`. Nếu state chứa chuỗi giống secret thì chặn mỗi lần, không in giá trị ra.
 - Hook Stop còn kiểm **cấu trúc** STATE.md (đủ 8 mục bắt buộc, có `updated:` và `head:`, Done ≤10 mục, Next ≤7 mục) trong cùng lần nhắc một-lần-mỗi-phiên. Chạy tay: `python .claude/skills/project-state/scripts/state_hook.py check` in báo cáo (số dòng, cấu trúc, độ tươi, vị trí secret, không bao giờ in giá trị secret).
+- `check` và hook Stop còn báo `unfilled` khi STATE.md vẫn còn dòng mẫu `<...>` hoặc dấu `?` chưa điền.
+- Hook PreToolUse canh các file trong `.claude/state/` trước mỗi lần Edit/Write: từ chối nội dung giống secret, và nếu STATE.md do phiên khác ghi lần cuối thì chép bản đó sang `.claude/state/archive/STATE.prev.md` trước khi ghi đè. Lệnh Bash ghi file không đi qua lớp này, chỉ được hook Stop quét lại.
+- Installer giữ bản trước của `settings.json` và `CLAUDE.md` thành `<tên>.project-state.bak`. Dự án đã cài từ trước phải chạy lại installer thì lớp canh này mới bật.
 - Cảnh báo `STALE` khi state quá 14 ngày hoặc repo đã đi quá 30 commit so với `head:` đã ghi; khi chỉ có vài commit mới thì hiện một dòng `NOTE` kèm tiêu đề các commit đó để agent đối chiếu trước khi tin state.
 - Agent không tự commit state; bạn quyết định khi nào commit.
 

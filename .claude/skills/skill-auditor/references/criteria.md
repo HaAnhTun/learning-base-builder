@@ -1,6 +1,6 @@
 # Checklist
 
-Version 4. Four groups: SD (Level 1, skill design: how the skill is defined), WF (Level 2, workflow design: how it does the work), AO (Level 3, agent orchestration: who does each piece), QV (quality control and verification). Every item carries the CCAR-F criteria it serves and the rule of the four source skills it applies (agent-orchestration, context-discipline, project-state, prompt-craft), with its CCA-F domain.
+Version 5. Four groups: SD (Level 1, skill design: how the skill is defined), WF (Level 2, workflow design: how it does the work), AO (Level 3, agent orchestration: who does each piece), QV (quality control and verification). Every item carries the CCAR-F criteria it serves and the rule of the four source skills it applies (agent-orchestration, context-discipline, project-state, prompt-craft), with its CCA-F domain.
 
 Criteria tags: CI Context Isolation · CE Context Engineering · PS Persistent State · RT Requirement Traceability · DP Dependency-aware Planning · EV Evidence-based Verification · IR Independent Review · CG Compliance Gate.
 
@@ -341,6 +341,19 @@ Contents: How to decide · SD Level 1 · WF Level 2 · AO Level 3 · QV Quality 
 - Evidence: the carry or hand-off rule, or the phase boundary that has none.
 - Fix: add a short "carry to the next phase" list at each phase end (facts, decisions, file paths) and a resume line that restates the goal.
 - Source: context-discipline step 4 (fact block), step 5 (keep, compact or reset at phase boundaries) and step 6 (anchor the goal). CCA-F D5 The Context Window.
+
+### WF-13 The step's load fits one context
+- Scope: step
+- Required from: T1
+- Criteria: CE, CI
+- Mechanical: no
+- Check: the step's row and node in the run folder's `flow.md` (lines read, context total, rules applied in one pass, repeats, unbounded inputs) against the step's text; the thresholds are in its legend.
+- OK when: the step's level is low or medium there and the text supports the figures.
+- NG when: the level is high. When a figure does not match the text, correct it from the text, apply the legend to the corrected figure and name the wrong entry in the reason.
+- NA when: never.
+- Evidence: the text that causes the load (the read, the checklist to apply, the loop); the figure goes in the reason.
+- Fix: by the risk: read slices or delegate the read with a bounded return; write results to a file and go on in a fresh context; split a checklist into groups with one pass or subagent each; run independent items in bounded parallel batches; bound the input; split the step.
+- Source: context-discipline step 1 (budget each input), step 3 (delegate verbose discovery) and step 5 (keep, compact or reset at phase boundaries); agent-orchestration section 1 (choose the mode) and section 2 (independence test). CCA-F D5 The Context Window.
 
 ## AO Level 3 — Agent Orchestration
 

@@ -6,6 +6,7 @@ Used for both Word (parse_word) and PDF (parse_pdf) IR, which share the
 same canonical schema. Excel's nested IR is rendered by render_excel.
 """
 
+import io
 import json
 import sys
 from pathlib import Path
@@ -141,7 +142,8 @@ def render_image(block: Dict[str, Any]) -> list:
         # Placeholder for unextracted images
         return ["> *[Word: image not extracted]*", ""]
 
-    encoded = quote(image_path.replace("\\", "/"), safe="/")
+    # ":" stays: Excel shape paths are absolute, with a drive letter.
+    encoded = quote(image_path.replace("\\", "/"), safe="/:")
     if caption:
         return [f"![{caption}]({encoded})", ""]
     return [f"![]({encoded})", ""]
@@ -162,6 +164,9 @@ if __name__ == "__main__":
     if len(sys.argv) < 2:
         print("Usage: python render_word.py <ir.json>", file=sys.stderr)
         sys.exit(1)
+
+    if hasattr(sys.stdout, "buffer"):
+        sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8")
     
     ir_path = Path(sys.argv[1])
     with open(ir_path, 'r', encoding='utf-8') as f:

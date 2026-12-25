@@ -9,7 +9,7 @@ Works as a **Claude Code skill**, a **command-line tool**, or a **portable Windo
 ## Features
 
 - Headings, paragraphs, tables, bullet/numbered lists, code blocks, hyperlinks.
-- Inline images for Word, PDF and PowerPoint, written to `images/<stem>/` at their original position.
+- Images for Word, PDF and PowerPoint, written to `images/<stem>/`: Word and PowerPoint images at their original position, PDF images and tables after the text of their page.
 - Excel: section detection from numbering (`1.`, `1.1`, fullwidth `１．`), key/value tables, rich-text strikethrough handling, hidden rows/columns skipped.
 - PowerPoint: one section per slide, nested bullets, tables, chart data as tables, speaker notes.
 - Excel shapes/diagrams captured as images (opt-in, Windows + Microsoft Excel).
@@ -22,23 +22,19 @@ Requires Python 3.9+.
 
 ### As a Claude Code skill
 
-Clone into a skills folder (personal or per-project):
+Copy or link the `docs-to-md` folder (the one that contains `SKILL.md`) to `~/.claude/skills/docs-to-md` (all projects) or `<project>/.claude/skills/docs-to-md` (one project). Then, in that folder:
 
 ```bash
-# personal (all projects)
-git clone <repo-url> ~/.claude/skills/docs-to-md
-# or per-project
-git clone <repo-url> .claude/skills/docs-to-md
-
-pip install -r ~/.claude/skills/docs-to-md/requirements.txt
+pip install -r requirements.txt
 ```
 
 Claude picks the skill up automatically. Ask e.g. *"convert docs/spec.docx to markdown"*.
 
 ### As a CLI
 
+In the folder that contains `docs-to-md`:
+
 ```bash
-git clone <repo-url> docs-to-md
 pip install -e ./docs-to-md            # core
 pip install -e "./docs-to-md[shapes]"  # + Excel shape capture (Windows)
 
@@ -54,7 +50,7 @@ docs-to-md report.docx                       # → outputs/report.md
 docs-to-md design.xlsx --shapes              # Excel + diagrams (Windows + Excel)
 docs-to-md manual.pdf -o out/                # custom output dir
 docs-to-md docs/ "*.pdf" -j 4 --ir           # batch, parallel, also write IR JSON
-docs-to-md docs/ --skip-existing             # only re-convert changed files
+docs-to-md docs/ --skip-existing             # skip files that are up to date
 docs-to-md spec.docx --verify                # print structure, no output
 ```
 
@@ -64,7 +60,7 @@ docs-to-md spec.docx --verify                # print structure, no output
 | `--ir` | off | Also write `FILE.ir.json` |
 | `--parse-only` | off | Write IR only, skip Markdown |
 | `--verify` | off | Print structure of the first input and exit |
-| `--skip-existing` | off | Skip files whose output is newer than the source |
+| `--skip-existing` | off | Skip a file only if its requested outputs exist, were made from it and are not older than it |
 | `-j, --workers` | `min(4, CPU)` | Parallel workers for Word/PDF/PowerPoint |
 | `--no-images` | off | Skip image extraction (Word/PDF/PowerPoint) |
 | `--shapes` | off | Capture Excel shapes via COM (Windows + Excel) |
@@ -86,6 +82,7 @@ outputs/
 ```json
 {
   "document_id": "uuid",
+  "source_id": "12 hex digits",
   "source": "FILE.docx",
   "metadata": {"title": "", "type": "", "version": "", "date": "", "project": "", "domain": [], "tags": []},
   "hierarchy": {"sections": [{"level": 1, "title": "", "start_block": 0, "end_block": 5}]},
@@ -95,7 +92,7 @@ outputs/
 }
 ```
 
-One heading starts one section; sections never overlap the next heading. See [SKILL.md](SKILL.md) for the full set of rules per format.
+One heading starts one section; sections never overlap the next heading. See [references/converter-internals.md](references/converter-internals.md) for the full set of rules per format.
 
 ## Customising heuristics
 
@@ -117,13 +114,20 @@ The default code-detection patterns target AL (Business Central). Replace `AL_CO
 
 ## Portable Windows EXE
 
+In the folder that contains `SKILL.md`, with the exact library versions of the release in a new virtual environment:
+
 ```powershell
-pip install -e ".[build,shapes]"
-pyinstaller build/docs-to-md.spec --noconfirm --clean --workpath build/work --distpath dist
+python -m venv --clear $env:TEMP\docs-to-md-build
+& $env:TEMP\docs-to-md-build\Scripts\python -m pip install -r build/requirements-build.txt
+& $env:TEMP\docs-to-md-build\Scripts\pyinstaller build/docs-to-md.spec --noconfirm --clean --workpath build/work --distpath dist
 # → dist/docs-to-md/docs-to-md.exe  (+ _internal/, ~90 MB)
+
+# test the exe: same Markdown as the Python version, one file per format
+$env:DOCS_TO_MD_EXE = "dist/docs-to-md/docs-to-md.exe"
+& $env:TEMP\docs-to-md-build\Scripts\python -m pytest tests/test_exe.py
 ```
 
-Copy the whole `dist/docs-to-md/` folder; it needs no Python on the target machine.
+Copy the whole `dist/docs-to-md/` folder; it needs no Python on the target machine. To update the `docs-to-md-exe` skill with it, follow step 6 of "Change the converter: steps" in [SKILL.md](SKILL.md).
 
 ## Development
 

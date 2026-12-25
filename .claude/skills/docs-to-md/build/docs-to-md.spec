@@ -1,8 +1,9 @@
 # -*- mode: python ; coding: utf-8 -*-
 # PyInstaller spec for a portable onedir build of docs-to-md.
 #
-# From the repo root:
-#   pip install -e ".[build,shapes]"
+# From the folder that contains SKILL.md, with the python of a new virtual
+# environment (steps: "Change the converter: steps" in SKILL.md):
+#   python -m pip install -r build/requirements-build.txt
 #   pyinstaller build/docs-to-md.spec --noconfirm --clean --workpath build/work --distpath dist
 #
 # Output: dist/docs-to-md/docs-to-md.exe (+ _internal/). Not committed.
@@ -28,8 +29,9 @@ hiddenimports += collect_submodules("docx")
 hiddenimports += collect_submodules("PIL")
 
 datas, binaries = [], []
-# python-pptx ships XML templates it loads at runtime.
-_d, _b, _h = collect_all("pptx")
+# python-pptx ships XML templates it loads at runtime; its .py files are not
+# needed as data, the modules are compiled into the exe.
+_d, _b, _h = collect_all("pptx", include_py_files=False)
 datas += _d
 binaries += _b
 hiddenimports += _h

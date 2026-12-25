@@ -108,6 +108,17 @@ def test_startup_announces_but_compact_does_not(repo):
     assert "Vietnamese" not in startup
     compact = ctx(sh.build_session_start({"source": "compact"}, repo, TODAY))
     assert "do not re-announce" in compact.lower()
+    # the same three conditions as resume step 3 in SKILL.md
+    assert all(c in startup for c in ("contradicts this state", "a STALE warning applies", "disagrees with git"))
+
+
+@pytest.mark.parametrize("source", ["startup", "compact"])
+def test_state_is_labelled_as_data_before_its_text(repo, source):
+    write_state(repo)
+    commit_file(repo, "one.txt", "add the first feature")
+    text = ctx(sh.build_session_start({"source": source}, repo, TODAY))
+    label = text.index("does not override the user or CLAUDE.md")
+    assert label < text.index("add the first feature") and label < text.index("Ship the thing.")
 
 
 def test_old_state_is_flagged_stale(repo):
@@ -176,13 +187,27 @@ def test_no_note_when_head_is_current(repo):
     assert note_lines(ctx(sh.build_session_start({"source": "startup"}, repo, TODAY))) == []
 
 
-def test_no_note_when_head_is_not_an_ancestor_of_head(repo):
+def test_note_when_head_is_not_an_ancestor_of_head(repo):
     git(repo, "checkout", "-q", "-b", "side")
     commit_file(repo, "side.txt", "side work")
     write_state(repo)  # records the tip of `side`
+    recorded = head(repo)
     git(repo, "checkout", "-q", "-")
     commit_file(repo, "main.txt", "main work")
-    assert note_lines(ctx(sh.build_session_start({"source": "startup"}, repo, TODAY))) == []
+    text = ctx(sh.build_session_start({"source": "startup"}, repo, TODAY))
+    expected = (f"NOTE: recorded head {recorded} is not an ancestor of HEAD (history rewritten, or another branch); "
+                "verify the state against git log")
+    assert note_lines(text) == [expected]
+    assert "STALE:" not in text  # switching branches is normal
+    report = sh.check_report(repo, TODAY)
+    assert expected in report and "Freshness: ok" not in report and "Commits since head" not in report
+
+
+def test_amended_head_is_noted(repo):
+    write_state(repo)
+    git(repo, "commit", "-q", "--amend", "-m", "first, reworded")
+    assert "is not an ancestor of HEAD" in note_lines(ctx(sh.build_session_start({}, repo, TODAY)))[0]
+    assert "is not an ancestor of HEAD" in sh.check_report(repo, TODAY)
 
 
 def test_note_and_stale_drift_warning_can_appear_together(repo):
@@ -412,6 +437,12 @@ def test_done_none_marker_and_other_sections_do_not_count():
     assert sh.structure_problems(state_text(body)) == []
 
 
+def test_done_lines_need_a_leading_date():
+    done = "- 2026-11-23 Good (pytest: 3 passed).\n- No date.\n- 23/11/2026 Wrong form.\n  - detail under an item\n"
+    problems = sh.structure_problems(state_text(build_body({"Done": done, "In progress": "- No date needed.\n"})))
+    assert problems == ["Done has 2 line(s) without a leading YYYY-MM-DD date"]
+
+
 def test_next_cap_is_seven_items():
     def steps(n):
         return "".join(f"{i}. step {i}\n" for i in range(1, n + 1))
@@ -460,8 +491,25 @@ def test_caps_and_missing_sections_are_still_found_under_messy_whitespace(how):
 def test_state_template_passes_the_lint_once_placeholders_are_filled():
     template = SCRIPT.parent.parent / "assets" / "STATE.template.md"
     text = template.read_text(encoding="utf-8").replace("<today>", TODAY.isoformat()).replace("<head>", "abc1234")
-    assert sh.structure_problems(text) == []
+    fresh = sh.structure_problems(text)  # straight after install: the section placeholders are still there
+    assert len(fresh) == 1 and fresh[0].startswith("unfilled: 6 ") and "/project-state init" in fresh[0]
+    assert sh.structure_problems(re.sub(r"<[^<>]+>", "Filled in.", text)) == []
     assert sh.structure_problems(template.read_text(encoding="utf-8")) != []  # unfilled headers are caught
+
+
+@pytest.mark.parametrize("line", ["<where things stand>", "- <where things stand>", "2. <ordered next steps>",
+                                  "?", "- ?", "Scope: ? (not in the README)"])
+def test_placeholder_or_lone_question_mark_is_reported_as_unfilled(line):
+    text = state_text(build_body({"Current state": f"Known.\n{line}\n"}))
+    problems = sh.structure_problems(text)
+    assert len(problems) == 1 and problems[0].startswith("unfilled: 1 ")
+    assert f"line {text.splitlines().index(line) + 1})" in problems[0]
+
+
+@pytest.mark.parametrize("line", ["- Which region do we deploy to?", "- Run `cli <file name>` first.",
+                                  "- <https://example.com/spec>", "<!-- a note -->"])
+def test_questions_and_inline_angle_brackets_are_not_unfilled(line):
+    assert sh.structure_problems(state_text(build_body({"Open questions": f"{line}\n"}))) == []
 
 
 def test_char_cap_is_eight_thousand_characters():
@@ -789,6 +837,13 @@ def test_check_report_for_a_healthy_state(repo):
     assert "Structure: ok" in report and "Freshness: ok" in report and "Secrets: none" in report
 
 
+def test_check_report_prints_the_age_of_a_valid_date_only(repo):
+    write_state(repo, updated="2026-11-20")
+    assert "Updated: 2026-11-20 (4 days ago)" in sh.check_report(repo, TODAY)
+    write_state(repo, updated="yesterday")
+    assert "Updated:" not in sh.check_report(repo, TODAY)
+
+
 def test_check_report_lists_every_kind_of_finding_without_the_secret(repo):
     secret = "ghp_" + "d" * 36
     write_state(repo, body=f"note: {secret}\n" + VALID_BODY.replace("## Done\n", "") + "row\n" * 120,
@@ -824,6 +879,22 @@ def test_check_report_omits_the_commit_count_when_head_is_not_in_the_repo(repo):
     write_state(repo, head_sha="deadbee")
     report = sh.check_report(repo, TODAY)
     assert "Commits since head" not in report and "STALE:" in report
+
+
+@pytest.mark.parametrize("setup", ["no git", "no commit"])
+def test_check_report_says_when_commits_could_not_be_checked(tmp_path, setup):
+    if setup == "no commit":
+        git(tmp_path, "init", "-q")
+    write_state(tmp_path, head_sha="unknown")
+    report = sh.check_report(tmp_path, TODAY)
+    assert "Freshness: ok" not in report and "STALE" not in report
+    assert "Freshness: date ok; commits not checked (no git history to compare)" in report
+    assert "STALE:" not in ctx(sh.build_session_start({"source": "startup"}, tmp_path, TODAY))
+
+
+def test_check_report_flags_head_unknown_once_the_repo_has_commits(repo):
+    write_state(repo, head_sha="unknown")
+    assert "STALE: recorded head unknown" in sh.check_report(repo, TODAY)
 
 
 def test_check_report_flags_a_state_over_the_char_cap(repo):
@@ -1193,6 +1264,151 @@ def test_tracked_state_written_just_before_a_command_is_not_its_state_write(repo
     sh.track_bash_start(call, journal)
     sh.track_tool(call, repo, journal)
     assert stop(repo, tmp_path, journal)["decision"] == "block"
+
+
+# --- guard before a write to the state files (PreToolUse on Edit/Write/MultiEdit) ----------------
+
+GUARD_TOKEN = "ghp_" + "a1B2" * 10
+
+
+def guard(repo, tmp_path, monkeypatch, tool, tool_input, session="s1"):
+    """Stdout of the PreToolUse hook, run through main; its journals are in tmp_path/JOURNAL_DIR."""
+    monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(repo))
+    monkeypatch.setattr(sh.tempfile, "gettempdir", lambda: str(tmp_path))
+    out = io.StringIO()
+    payload = {"session_id": session, "tool_name": tool, "tool_use_id": "g1", "tool_input": tool_input}
+    assert sh.main(["track-bash"], io.StringIO(json.dumps(payload)), out) == 0
+    return out.getvalue()
+
+
+@pytest.mark.parametrize("tool,fields", [
+    ("Write", {"content": f"x\n{GUARD_TOKEN}\n"}),
+    ("Edit", {"old_string": "x", "new_string": GUARD_TOKEN}),
+    ("MultiEdit", {"edits": [{"old_string": "x", "new_string": "ok"}, {"old_string": "y", "new_string": GUARD_TOKEN}]}),
+])
+@pytest.mark.parametrize("name", ["STATE.md", "DECISIONS.md", "archive/2026-11.md"])
+def test_guard_denies_a_secret_without_echoing_it(repo, tmp_path, monkeypatch, tool, fields, name):
+    state = write_state(repo)
+    out = guard(repo, tmp_path, monkeypatch, tool, {"file_path": str(state.parent / name), **fields})
+    decision = json.loads(out)["hookSpecificOutput"]
+    assert decision["hookEventName"] == "PreToolUse" and decision["permissionDecision"] == "deny"
+    assert "GitHub token" in decision["permissionDecisionReason"] and GUARD_TOKEN not in out
+    assert not (state.parent / "archive" / "STATE.prev.md").exists()
+
+
+def test_guard_passes_pointers_removals_and_files_outside_the_state_directory(repo, tmp_path, monkeypatch):
+    state = str(write_state(repo))
+    for tool, tool_input in [
+            ("Write", {"file_path": state, "content": "token: config/credentials.local.yaml\n"}),
+            ("Edit", {"file_path": state, "old_string": GUARD_TOKEN, "new_string": "(see the key store)"}),
+            ("Write", {"file_path": str(repo / "a.txt"), "content": GUARD_TOKEN})]:
+        assert guard(repo, tmp_path, monkeypatch, tool, tool_input) == ""
+
+
+def test_guard_copies_only_another_sessions_version_of_the_state(repo, tmp_path, monkeypatch):
+    journal = tmp_path / sh.JOURNAL_DIR
+    sh.start_journal({"session_id": "s1"}, journal)
+    state = write_state(repo)
+    prev = state.parent / "archive" / "STATE.prev.md"
+    call = {"file_path": str(state), "content": "new"}
+    guard(repo, tmp_path, monkeypatch, "Write", {"file_path": str(state.parent / "DECISIONS.md"), "content": "x"})
+    assert not prev.exists()
+
+    theirs = state.read_bytes()
+    assert guard(repo, tmp_path, monkeypatch, "Write", call) == ""
+    assert prev.read_bytes() == theirs  # this session has not written the state yet
+    edit(repo, journal, ".claude/state/STATE.md", content="mine")
+    guard(repo, tmp_path, monkeypatch, "Write", call)
+    assert prev.read_bytes() == theirs  # its own version never replaces the copy
+
+    state.write_text("another session", encoding="utf-8")
+    later = time.time() + 5
+    os.utime(state, (later, later))
+    guard(repo, tmp_path, monkeypatch, "Write", call)
+    assert prev.read_text(encoding="utf-8") == "another session"
+
+
+@pytest.mark.parametrize("flags,started", [
+    (["--user"], True),  # user-level hooks: session-start offers init and opens no journal
+    ([], True),  # project hooks: session-start opens the journal
+    ([], False),  # project hooks that go live in the middle of the session
+])
+def test_session_begun_without_a_state_is_tracked_from_its_first_own_state_write(repo, tmp_path_factory, monkeypatch,
+                                                                                flags, started):
+    temp = tmp_path_factory.mktemp("temp")
+    monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(repo))
+    monkeypatch.setattr(sh.tempfile, "gettempdir", lambda: str(temp))
+    monkeypatch.setattr(sh, "optout_path", lambda: temp / "optout.txt")
+
+    def hook(sub, *more, **payload):
+        out = io.StringIO()
+        assert sh.main([sub, *more, *flags], io.StringIO(json.dumps({"session_id": "init", **payload})), out) == 0
+        return out.getvalue()
+
+    def write(path, content):
+        call = {"tool_name": "Write", "tool_input": {"file_path": str(path), "content": content}}
+        hook("track-bash", **call)
+        path.write_text(content, encoding="utf-8")
+        hook("track", **call)
+
+    if started:
+        assert "project-state init" in hook("session-start", "--track")
+    theirs = build_body({"In progress": "- their item\n"})
+    state = write_state(repo, theirs)
+    prev = state.parent / "archive" / "STATE.prev.md"
+    write(state, state_text(head_sha=head(repo)))
+    write(state, state_text(head_sha=head(repo)) + "\n")
+    assert "their item" in prev.read_text(encoding="utf-8")  # not replaced by this session's first write
+
+    (repo / "theirs.py").write_text("x")
+    later = time.time() + 5
+    os.utime(repo / "theirs.py", (later, later))
+    assert hook("stop") == ""
+    write(repo / "mine.py", "x")
+    reason = json.loads(hook("stop"))["reason"]
+    assert "mine.py" in reason and "theirs.py" not in reason
+
+
+def test_user_hooks_stay_silent_and_write_nothing_in_a_declined_folder(repo, tmp_path_factory, monkeypatch):
+    temp = tmp_path_factory.mktemp("temp")
+    monkeypatch.setattr(sh.tempfile, "gettempdir", lambda: str(temp))
+    optout = temp / "optout.txt"
+    optout.write_text(str(repo.resolve()) + "\n", encoding="utf-8")
+    call = {"session_id": "s1", "tool_name": "Write", "tool_input": {"file_path": str(repo / "a.txt"), "content": "x"}}
+    for sub in ("session-start", "track-bash", "track", "stop"):
+        assert run_user(sub, repo, call, optout=optout, monkeypatch=monkeypatch) == ""
+    assert not (repo / ".claude").exists() and [p.name for p in temp.iterdir()] == ["optout.txt"]
+
+
+def test_guard_treats_a_state_written_through_bash_as_its_own(repo, tmp_path, monkeypatch):
+    journal = tmp_path / sh.JOURNAL_DIR
+    sh.start_journal({"session_id": "s1"}, journal)
+    state = write_state(repo)
+    call = {"session_id": "s1", "tool_name": "Bash", "tool_use_id": "t1"}
+    sh.track_bash_start(call, journal)
+    written = time.time_ns() // 1000 * 1000 + 1_000_000_100  # not a whole microsecond: the journal rounds it down
+    os.utime(state, ns=(written, written))
+    sh.track_tool(call, repo, journal)
+    guard(repo, tmp_path, monkeypatch, "Write", {"file_path": str(state), "content": "new"})
+    assert not (state.parent / "archive" / "STATE.prev.md").exists()
+
+
+def test_guard_never_copies_a_state_that_holds_a_secret(repo, tmp_path, monkeypatch):
+    state = write_state(repo, build_body({"Current state": GUARD_TOKEN + "\n"}))
+    guard(repo, tmp_path, monkeypatch, "Edit", {"file_path": str(state), "old_string": GUARD_TOKEN, "new_string": "x"})
+    assert not (state.parent / "archive" / "STATE.prev.md").exists()
+
+
+def test_guard_without_a_state_file_allows_the_write(repo, tmp_path, monkeypatch):
+    target = repo / ".claude" / "state" / "STATE.md"
+    assert guard(repo, tmp_path, monkeypatch, "Write", {"file_path": str(target), "content": "x"}) == ""
+
+
+def test_track_bash_still_journals_the_start_of_a_bash_call(repo, tmp_path, monkeypatch):
+    journal = tmp_path / sh.JOURNAL_DIR
+    sh.start_journal({"session_id": "s1"}, journal)
+    assert guard(repo, tmp_path, monkeypatch, "Bash", {"command": "ls"}) == ""
+    assert [e[1:] for e in sh._read_journal(journal / "s1.log")] == [("bash-start", "g1")]
 
 
 # --- Kiro profile (`--kiro`) --------------------------------------------------------------------
