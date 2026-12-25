@@ -22,7 +22,7 @@
       "quote": "Nếu slug trùng với một bài đang có, importer hiểu đó là cập nhật bài đó",
       "kind": "fact",
       "status": "IMPLEMENTED",
-      "source": "docs/post-file-format.md:131",
+      "source": "docs/post-file-format.md:128",
       "evidence": "the authoring doc says the same at docs/ai-article-authoring.md:94"
     },
     {
@@ -51,7 +51,7 @@
     },
     {
       "id": "c8",
-      "quote": "importer của blog luôn tạo bản nháp, không bao giờ publish",
+      "quote": "importer của blog không bao giờ tự publish bài",
       "kind": "fact",
       "status": "IMPLEMENTED",
       "source": "backend/src/main/java/com/blog/postimport/service/PostImportService.java:114",
@@ -63,7 +63,143 @@
       "kind": "fact",
       "status": "IMPLEMENTED",
       "source": "docs/ai-article-authoring.md:34",
-      "evidence": "package = exactly one Markdown file; slugs are unique across languages (docs/CONTENT-AND-I18N.md:64)"
+      "evidence": "package = exactly one Markdown file; slugs are unique across languages (docs/CONTENT-AND-I18N.md:65)"
+    },
+    {
+      "id": "c9",
+      "quote": "Mỗi bài trong một lần import đi qua cùng một cửa: tạo mới thành bản nháp, hoặc cập nhật bài đã có",
+      "kind": "fact",
+      "status": "IMPLEMENTED",
+      "source": "backend/src/main/java/com/blog/postimport/service/PostImportService.java:110-112",
+      "evidence": "class javadoc: a new post is created as a draft, a file with the current slug of a post updates it"
+    },
+    {
+      "id": "c10",
+      "quote": "Bước preview đánh dấu \"Will change\" để bạn nhìn thấy trước khi xác nhận",
+      "kind": "fact",
+      "status": "IMPLEMENTED",
+      "source": "docs/ai-article-authoring.md:115-116",
+      "evidence": ""
+    },
+    {
+      "id": "c11",
+      "quote": "Một bài có lỗi block được trang import báo ra, còn API một mình thì không",
+      "kind": "fact",
+      "status": "IMPLEMENTED",
+      "source": "docs/content-blocks.md:902-903",
+      "evidence": ""
+    },
+    {
+      "id": "c12",
+      "quote": "Luồng của một bài mới từ ZIP đến lúc đăng: upload, preview chỉ đọc, tick và import ra bản nháp, đọc lại trong editor, rồi người bấm publish",
+      "kind": "fact",
+      "status": "IMPLEMENTED",
+      "source": "docs/ai-article-authoring.md:16-21; docs/ADMIN-GUIDE.md:355,368-369",
+      "evidence": "diagram alt: upload, preview writes nothing, tick and Import gives a draft, review it in the editor and publish there"
+    },
+    {
+      "id": "c13",
+      "quote": "Bài mới import từ ZIP là bản nháp: importer không publish, không đặt ngày đăng",
+      "kind": "fact",
+      "status": "IMPLEMENTED",
+      "source": "docs/post-file-format.md:14; docs/post-file-format.md:300",
+      "evidence": ""
+    },
+    {
+      "id": "c14",
+      "quote": "Blog này chọn hướng ngược lại: bài mới qua import là bản nháp",
+      "kind": "fact",
+      "status": "IMPLEMENTED",
+      "source": "docs/post-file-format.md:14",
+      "evidence": ""
+    },
+    {
+      "id": "c15",
+      "quote": "Importer làm gì, và cố tình không làm gì",
+      "kind": "fact",
+      "status": "IMPLEMENTED",
+      "source": "docs/post-file-format.md:14-15",
+      "evidence": ""
+    },
+    {
+      "id": "c16",
+      "quote": "Slug là danh tính của bài",
+      "kind": "fact",
+      "status": "IMPLEMENTED",
+      "source": "docs/ai-article-authoring.md:112",
+      "evidence": ""
+    },
+    {
+      "id": "c17",
+      "quote": "Nếu bài đó đang publish, thay đổi lên trang ngay khi được áp dụng, nên preview cảnh báo và không tự tick file đó",
+      "kind": "fact",
+      "status": "IMPLEMENTED",
+      "source": "docs/post-file-format.md:144-145",
+      "evidence": ""
+    },
+    {
+      "id": "c18",
+      "quote": "Vì vậy slug nên đủ riêng, không nên là một từ trần như guide",
+      "kind": "fact",
+      "status": "IMPLEMENTED",
+      "source": "docs/ai-article-authoring.md:94",
+      "evidence": ""
+    },
+    {
+      "id": "c19",
+      "quote": "Một cách lý giải: importer kiểm định dạng, không kiểm sự thật",
+      "kind": "fact",
+      "status": "IMPLEMENTED",
+      "source": "docs/ai-article-authoring.md:22",
+      "evidence": ""
+    },
+    {
+      "id": "c20",
+      "quote": "Với bài mới, bản nháp đặt một con người vào giữa",
+      "kind": "fact",
+      "status": "IMPLEMENTED",
+      "source": "docs/ai-article-authoring.md:4-5; docs/post-file-format.md:14",
+      "evidence": ""
+    },
+    {
+      "id": "c21",
+      "quote": "Định dạng file, giới hạn ZIP kiểm sửa những gì preview báo",
+      "kind": "fact",
+      "status": "IMPLEMENTED",
+      "source": "docs/ai-article-authoring.md:19,22",
+      "evidence": ""
+    },
+    {
+      "id": "c22",
+      "quote": "Câu viết có đúng sự thật không không kiểm đọc bản nháp",
+      "kind": "fact",
+      "status": "IMPLEMENTED",
+      "source": "docs/ai-article-authoring.md:21-22",
+      "evidence": ""
+    },
+    {
+      "id": "c23",
+      "quote": "Category, bản dịch, ngày đăng đặt category nếu file có; không liên kết bản dịch, không đặt ngày đăng thêm category còn thiếu, liên kết bản dịch, publish trong editor",
+      "kind": "fact",
+      "status": "IMPLEMENTED",
+      "source": "docs/post-file-format.md:70,300,311-313; docs/ai-article-authoring.md:21",
+      "evidence": ""
+    },
+    {
+      "id": "c24",
+      "quote": "Một gói hợp lệ importer-blog-luon-tao-ban-nhap-khong-publish.zip article.md assets/ cover.png (tuỳ chọn)",
+      "kind": "fact",
+      "status": "IMPLEMENTED",
+      "source": "docs/ai-article-authoring.md:26-32",
+      "evidence": ""
+    },
+    {
+      "id": "c25",
+      "quote": "Trước khi bấm Import, thử tự hỏi hai câu: file này tạo bài mới hay sửa một bài đang publish? Còn những câu sự thật trong đó, ai đã kiểm?",
+      "kind": "fact",
+      "status": "IMPLEMENTED",
+      "source": "docs/post-file-format.md:128,144; docs/ai-article-authoring.md:22",
+      "evidence": ""
     }
   ]
 }

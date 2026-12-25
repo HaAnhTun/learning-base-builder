@@ -1,23 +1,25 @@
-// Shared helpers of the blog-writing scripts. Node >= 20, built-in modules only.
+// Shared helpers of the blog-writing scripts. Node >= 22, built-in modules only.
 import { existsSync, readFileSync, readdirSync, statSync, mkdirSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
+import { homedir, tmpdir } from 'node:os'
 import { dirname, join, resolve, relative } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { deflateRawSync, inflateRawSync } from 'node:zlib'
 
 export const SKILL_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
-// ---------------------------------------------------------------- config (one source of truth: the Config block of SKILL.md)
+// ---------------------------------------------------------------- config (behaviour keys: the Config block of SKILL.md; machine paths: a file outside the skill folder)
 export function loadConfig() {
   const cfg = {}
-  try {
-    const text = readFileSync(join(SKILL_DIR, 'SKILL.md'), 'utf8')
-    const m = text.match(/## Config[\s\S]*?```\n([\s\S]*?)```/)
-    for (const line of (m ? m[1] : '').split('\n')) {
-      const mm = line.match(/^([A-Z_]+)\s*=\s*([^#]*?)\s*(#.*)?$/)
-      if (mm) cfg[mm[1]] = mm[2].trim()
-    }
-  } catch {}
+  const read = (file) => readFileSync(file, 'utf8').replace(/\r\n?/g, '\n')
+  const block = read(join(SKILL_DIR, 'SKILL.md')).match(/## Config[\s\S]*?```\n([\s\S]*?)```/)
+  if (!block) throw new Error('blog-writing: no Config block in SKILL.md')
+  const file = process.env.BLOG_WRITING_CONFIG ?? join(homedir(), '.claude', 'blog-writing.config')
+  if (!existsSync(file)) throw new Error(`blog-writing: config file not found: ${file} (copy templates/blog-writing.config of the skill there and fill it in)`)
+  for (const line of `${block[1]}\n${read(file)}`.split('\n')) {
+    const mm = line.match(/^([A-Z_]+)\s*=\s*([^#]*?)\s*(#.*)?$/)
+    if (mm) cfg[mm[1]] = mm[2].trim()
+  }
   if (process.env.BLOG_API_BASE) cfg.API_BASE = process.env.BLOG_API_BASE
   if (process.env.BLOG_REPO) cfg.BLOG_REPO = process.env.BLOG_REPO
   cfg.list = (key) => (cfg[key] ?? '').split(';').map((s) => s.trim()).filter(Boolean)
@@ -211,7 +213,7 @@ export async function loadValidator(repo) {
     const st = statSync(join(blocks, f))
     h.update(`${f}:${st.size}:${Math.floor(st.mtimeMs)};`)
   }
-  const cache = join(SKILL_DIR, 'scripts', '.cache')
+  const cache = join(tmpdir(), 'blog-writing-cache')
   mkdirSync(cache, { recursive: true })
   const out = join(cache, `validate-${h.digest('hex').slice(0, 12)}.mjs`)
   if (!existsSync(out)) {

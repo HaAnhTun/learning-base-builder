@@ -3,10 +3,10 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { readFileSync } from 'node:fs'
 import { check } from '../scripts/check.mjs'
-import { readZip, zipFiles } from '../scripts/lib.mjs'
+import { loadConfig, readZip, zipFiles } from '../scripts/lib.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const repo = process.env.BLOG_REPO ?? 'D:/mvp'
+const repo = loadConfig().BLOG_REPO
 const fails = []
 
 const good = await check(join(root, 'examples', 'good-article'), { repo })
@@ -16,7 +16,8 @@ const bad = await check(join(root, 'examples', 'bad-article'), { repo })
 const codes = new Set(bad.findings.map((f) => f.code))
 for (const c of ['claim-path', 'claim-wording', 'claim-evidence', 'claim-orphan', 'experience-source', 'experience-assumed', 'experience-uncovered',
   'figure-uncovered', 'external-unhedged', 'toi', 'banned-opener', 'series-nav', 'emoji', 'generic-heading', 'banned-closer', 'ignored-key',
-  'unknown-key', 'slug-generic', 'h1', 'toc', 'fence-label', 'alt-missing', 'image-missing', 'unsafe-html', 'absolute']) {
+  'unknown-key', 'slug-generic', 'h1', 'toc', 'fence-label', 'alt-missing', 'image-missing', 'unsafe-html', 'absolute',
+  'banned-phrase', 'title-length', 'excerpt-length', 'tags-count', 'provenance-label', 'claim-status']) {
   if (!codes.has(c)) fails.push(`bad-article must raise ${c}`)
 }
 

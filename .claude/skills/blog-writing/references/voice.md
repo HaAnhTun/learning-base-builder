@@ -17,7 +17,7 @@ The article sounds like the owner thinking aloud to a colleague: direct, concret
 
 ## English (only when asked)
 
-Not a translation: rewrite from the same ledger. First person "I", plain words, contractions allowed, the same stance and the same openings and closings. The `claims.json` rows are shared; the `quote` anchors are re-written in English.
+Not a translation: rewrite from the same ledger. First person "I", plain words, contractions allowed, the same stance and the same openings and closings. The claim rows are copied into this package's own `claims.json`, with the `quote` anchors re-written in English (`seo-and-package.md`, Two languages).
 
 ## Write this, not that
 
@@ -26,7 +26,7 @@ Each ban is a guardrail with a positive target. `check.mjs` catches the phrases 
 | Write | Instead of |
 |---|---|
 | A concrete situation, constraint or code in the first sentence | "Trong thế giới công nghệ ngày nay", "Bạn đã bao giờ", "Hãy cùng khám phá", "Ngày nay" |
-| An ending that carries something away | "Tóm lại", "Hy vọng bài viết này", "Chúc bạn" unless it adds value |
+| An ending that carries something away | "Tóm lại", "Hy vọng bài viết này", "Chúc bạn" |
 | One precise adjective, or a measured fact | the triplet "mạnh mẽ, linh hoạt, hiệu quả", "giải pháp toàn diện", "tối ưu hóa mọi thứ" |
 | A reason the reader can check | exhortations, motivational commands, emoji |
 | Prose that argues | bullet lists that replace an argument; "**Ưu điểm:**" and "**Nhược điểm:**" repeated every section |

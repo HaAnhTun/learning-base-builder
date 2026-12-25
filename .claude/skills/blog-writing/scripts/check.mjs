@@ -2,9 +2,10 @@
 //   node check.mjs <article folder | article.md> [--repo <project root>] [--taxonomy file.json] [--siblings slugA,slugB] [--deny term1,term2]
 //                  [--no-blocks] [--json] | node check.mjs --self-test
 // Covers the mechanical part of G0 (blocklist), G2, G3, G5 (claims.json ledger), G7 (voice bans), G8 (structure), G9 (front matter, package,
-// links, images, blocks). The judgment part of every gate stays with the writer (references/quality-gates.md).
-import { existsSync, readFileSync, statSync } from 'node:fs'
+// links, images, blocks). The judgment part of every gate is not checked here (references/quality-gates.md).
+import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { fold, imageInfo, loadConfig, loadValidator, parseArticle, walkFiles } from './lib.mjs'
 
 const GENERIC_SLUGS = new Set(['guide', 'guides', 'article', 'post', 'blog', 'notes', 'note', 'test', 'demo', 'tutorial', 'intro', 'introduction', 'untitled', 'draft', 'new-post', 'my-first-post', 'bai-viet', 'ghi-chu'])
@@ -71,9 +72,10 @@ function* proseLines(lines, start) {
 export function loadBlocklists(cfg, extraDeny = []) {
   const sections = { leak: [], warn: [], allow: [] }
   const found = []
+  const missing = []
   const mk = (t) => { let exc = null; const m = t.match(/\s+@except\s+([0-9, ]+)$/); if (m) t = t.slice(0, m.index).trimEnd(); if (t.startsWith('re:')) return { rx: new RegExp(t.slice(3)), label: t.slice(0, 4) + '…', re: true }; const f = fold(t); return { rx: new RegExp(`(?<![a-z0-9])${f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}${/[-_]$/.test(f) ? '' : '(?![a-z0-9])'}`), label: f.slice(0, 2) + '***' } }
   for (const file of cfg.list('BLOCKLISTS')) {
-    if (!existsSync(file)) continue
+    if (!existsSync(file)) { missing.push(file); continue }
     found.push(file)
     let cur = file.endsWith('personal-data.txt') ? 'leak' : null
     for (const raw of readFileSync(file, 'utf8').split(/\r?\n/)) {
@@ -85,7 +87,7 @@ export function loadBlocklists(cfg, extraDeny = []) {
     }
   }
   for (const t of extraDeny) sections.leak.push(mk(t))
-  return { sections, found }
+  return { sections, found, missing }
 }
 
 export function scanLeaks(lines, bl) {
@@ -192,11 +194,14 @@ export async function check(target, opts = {}) {
   const refs = []
   const links = []
   const paragraphs = []
+  const wholeParagraphs = [] // every line of each prose paragraph, for the sentence count
+  let open = null
   let prevBlank = true, codeLines = 0, proseWords = 0
   const codeText = []
   const hasOpenIssue = []
   for (const { i, line, kind, info } of proseLines(lines, body)) {
     const ln = i + 1
+    if (kind !== 'prose') open = null
     if (kind === 'code') { codeLines++; codeText.push(line); prevBlank = false; continue }
     if (kind === 'fence-open') {
       const label = (info.split(/\s+/)[0] ?? '').toLowerCase()
@@ -226,6 +231,9 @@ export async function check(target, opts = {}) {
       if (AUTHOR_HEADING.test(fh)) add('G9', 'error', 'footer', 'author or footer section (the page provides it)', ln)
       if (BAD_HEADING.test(fh)) add('G7', 'error', 'generic-heading', `generic heading "${h[2].slice(0, 30)}": a heading is a clause or a concrete question`, ln)
     }
+    if (s === '' || h || /^([-*+]\s|\d+\.\s|\||>)/.test(s)) open = null
+    else if (open) open.text += ' ' + s
+    else wholeParagraphs.push((open = { ln, text: s }))
     if (s === '') { prevBlank = true; continue }
     if (prevBlank && !h && !/^([-*+]|\d+\.|\||>)\s/.test(s)) paragraphs.push({ ln, text: s })
     prevBlank = false
@@ -245,6 +253,8 @@ export async function check(target, opts = {}) {
   stats.codeLines = codeLines
   stats.blocks = blocksUsed
   stats.headings = headings.length
+  if (blocksUsed.callout > 3) add('G8', 'warn', 'callouts', `${blocksUsed.callout} callouts (three at most)`)
+  for (const p of wholeParagraphs) { const n = plain(p.text).split(/(?<=[.!?])\s+/).length; if (n > 5) add('G8', 'warn', 'paragraph-length', `a paragraph has ${n} sentences (two to five)`, p.ln) }
   if (paragraphs.length) {
     const first = fold(paragraphs[0].text), last = fold(paragraphs[paragraphs.length - 1].text)
     for (const [ph, why] of [...BAN_VI, ...BAN_EN]) if (why === 'opener' && first.startsWith(ph)) add('G7', 'error', 'banned-opener', 'the article opens with a banned opener', paragraphs[0].ln)
@@ -346,7 +356,8 @@ export async function check(target, opts = {}) {
 
   // ---- blocklist scan (G0)
   const bl = loadBlocklists(cfg, opts.deny ?? [])
-  if (!bl.found.length && !(opts.deny ?? []).length) add('G0', 'warn', 'blocklist-missing', 'no blocklist file found: the provenance scan did not run, treat the article as NEEDS_REVIEW')
+  for (const f of bl.missing) add('G0', 'error', 'blocklist-missing', `blocklist file not found: ${f}: the provenance scan is incomplete`)
+  if (!bl.found.length && !bl.missing.length) add('G0', 'error', 'blocklist-missing', 'BLOCKLISTS lists no file: the provenance scan did not run')
   const claimsPath = join(dir, 'claims.json')
   // claims.json is scanned through its quotes and evidence texts only: its sources are paths and URLs, not prose.
   let claimTexts = []
@@ -496,7 +507,7 @@ function print(res) {
   console.log(`\nresult: ${res.ok ? 'OK (no script error; the judgment gates are still yours)' : 'ERRORS'}`)
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'))) {
+if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
   const args = process.argv.slice(2)
   if (args.includes('--self-test')) process.exitCode = await selfTest()
   else {

@@ -1,7 +1,7 @@
 // Talks to the blog backend, read-only. Never calls the import APPLY endpoint.
 //   node api.mjs status                                   is the backend reachable?
 //   node api.mjs taxonomy [--lang vi] [--out file.json]   public lists: categories, tags, series, every published post slug
-//   node api.mjs preview <file.zip|file.md>... [--json]   the importer's read-only preview (needs an admin token in env BLOG_ADMIN_TOKEN)
+//   node api.mjs preview <file.zip|file.md>... [--json]   the importer's read-only preview (needs an admin or author token in env BLOG_ADMIN_TOKEN)
 // Backend: --api <url>, else env BLOG_API_BASE, else API_BASE of SKILL.md. Exit codes: 0 ok, 1 a file is in state "error", 2 the request failed,
 // 3 skipped (backend unreachable or no token): say "skipped: <reason>" in the quality report, never "passed".
 import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs'
@@ -38,7 +38,7 @@ if (cmd === 'status') {
 if (cmd === 'taxonomy') {
   const cfg = loadConfig()
   const lang = val('lang') ?? cfg.LANGUAGE ?? 'vi'
-  // A snapshot of the real site (TAXONOMY_SNAPSHOT) stands in when the backend is unreachable or lists nothing. It is stale: flagged so that the names are reviewed.
+  // A snapshot of the real site (TAXONOMY_SNAPSHOT) stands in when the backend is unreachable, a request fails or it lists nothing. It is stale: flagged so that the names are reviewed.
   const snapshot = (why) => {
     const f = cfg.TAXONOMY_SNAPSHOT
     if (!f || !existsSync(f)) return null
@@ -59,14 +59,22 @@ if (cmd === 'taxonomy') {
     if (s) write(s)
     skip(`backend ${api} is unreachable (${probe.error}) and there is no snapshot; category, tags and slugs are unknown, leave them to the author`)
   }
-  const items = async (path) => (await get(path)).body?.data ?? []
+  const failed = (path, r) => {
+    const why = `request ${path} failed (${r.error ?? 'HTTP ' + r.status})`
+    const s = snapshot(why)
+    if (s) write(s)
+    skip(`${why} and there is no snapshot; category, tags and slugs are unknown, leave them to the author`)
+  }
+  const items = async (path) => { const r = await get(path); if (r.status !== 200) failed(path, r); return r.body?.data ?? [] }
   const pick = (l, ...keys) => l.map((x) => Object.fromEntries(keys.map((k) => [k, x[k]])))
   const categories = pick(await items(`/api/v1/categories?lang=${lang}`), 'name', 'slug')
   const tags = pick(await items(`/api/v1/tags?lang=${lang}`), 'name', 'slug')
   const series = pick(await items(`/api/v1/series?lang=${lang}`), 'title', 'slug')
   const postSlugs = []
   for (let page = 0, pages = 1; page < pages && page < 50; page++) {
-    const r = await get(`/api/v1/posts?size=100&page=${page}`)
+    const path = `/api/v1/posts?size=100&page=${page}`
+    const r = await get(path)
+    if (r.status !== 200) failed(path, r)
     pages = r.body?.pagination?.totalPages ?? 1
     for (const p of r.body?.data ?? []) postSlugs.push(p.slug)
   }
@@ -77,8 +85,8 @@ if (cmd === 'taxonomy') {
 if (cmd === 'preview') {
   const paths = args.slice(1).filter((a, i, all) => !a.startsWith('--') && !(i > 0 && all[i - 1] === '--api'))
   if (!paths.length) { console.error('usage: node api.mjs preview <file.zip|file.md>... [--json] [--api url]'); exit(2) }
-  const token = process.env.BLOG_ADMIN_TOKEN?.trim()
-  if (!token) skip('env BLOG_ADMIN_TOKEN is not set (an admin or author access token is needed for the preview)')
+  const bearer = process.env.BLOG_ADMIN_TOKEN?.trim()
+  if (!bearer) skip('env BLOG_ADMIN_TOKEN is not set (an admin or author access token is needed for the preview)')
   const probe = await get('/api/v1/posts?size=1')
   if (!probe.status) skip(`backend ${api} is unreachable (${probe.error})`)
   const form = new FormData()
@@ -88,7 +96,7 @@ if (cmd === 'preview') {
     form.append('file', new Blob([readFileSync(p)], { type: name.toLowerCase().endsWith('.zip') ? 'application/zip' : 'text/markdown' }), name)
   }
   let res
-  try { res = await fetch(`${api}/api/v1/admin/post-import/preview`, { method: 'POST', headers: { authorization: `Bearer ${token}` }, body: form, signal: AbortSignal.timeout(120000) }) } catch (e) { console.error('preview request failed: ' + (e.cause?.code ?? e.message)); exit(2) }
+  try { res = await fetch(`${api}/api/v1/admin/post-import/preview`, { method: 'POST', headers: { authorization: `Bearer ${bearer}` }, body: form, signal: AbortSignal.timeout(120000) }) } catch (e) { console.error('preview request failed: ' + (e.cause?.code ?? e.message)); exit(2) }
   const text = await res.text()
   let body = null
   try { body = JSON.parse(text) } catch {}
