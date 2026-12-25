@@ -7,15 +7,17 @@ Subcommands, each reads the hook payload as JSON on stdin (except check):
                  over its line or character cap, off the template structure, or holds a secret
   pre-compact    print instructions that make the compaction summary keep the state
   track-bash     PreToolUse on Bash: note the command's start time in this session's journal; on Edit/Write/MultiEdit of
-                 a file under .claude/state/: deny a secret in the new text, and copy a STATE.md this session did not
+                 a file under .claude/state/: deny a secret in the new text or a write that would lose records (STATE.md
+                 written with Write or created by hand, a Write over DECISIONS.md or an archive file, an edit that drops
+                 text from one of those or a Done item no archive file holds), and copy a STATE.md this session did not
                  write to archive/STATE.prev.md
   track          PostToolUse on Edit/Write/MultiEdit/NotebookEdit/Bash: journal the project files this session changed
-  check         run by hand: print the line cap, structure, freshness and secret findings; always exits 0
+  check         run by hand: print the line cap, structure, freshness, board and secret findings; always exits 0
   optout         run by Claude when the user declines project-state for this folder: never offer it here again
 
 `--user` after a hook subcommand marks the user-level registration (~/.claude/settings.json), which runs in every
-folder: it stays silent where the project registers its own hooks, offers init once where there is no state, and
-otherwise behaves like the project hooks.
+folder: it stays silent where the project registers its own hooks; where there is no state it offers init once and
+guards writes under .claude/state/, unless the user declined the folder; otherwise it behaves like the project hooks.
 
 `--track` after session-start opens a per-session journal; while it exists, stop judges only the files this session
 changed after its own last STATE.md write (several sessions can work on one project). Without it stop compares the
@@ -34,11 +36,13 @@ import subprocess
 import sys
 import tempfile
 import time
+from collections import Counter
 from datetime import date, datetime
 from pathlib import Path
 
 STATE_REL = Path(".claude") / "state"
 STATE_FILE = "STATE.md"
+DECISIONS_FILE = "DECISIONS.md"
 # Paths that never count as project work: the state files and the scratch worktrees agents create (relative to the
 # project directory; a project below the git top level gets its own prefix put in front).
 IGNORED_PREFIXES = (STATE_REL.as_posix() + "/", ".claude/worktrees/")
@@ -65,6 +69,8 @@ GIT_TIMEOUT_SECONDS = 4  # three git calls then fit the 15-second hook timeout
 JOURNAL_DIR = "project-state-sessions"
 GUARDED_TOOLS = ("Edit", "Write", "MultiEdit")  # PreToolUse sees their new text before the write
 PREV_STATE = Path("archive") / "STATE.prev.md"
+# this skill's hook script as settings.json names it; JSON doubles a backslash
+OWN_HOOK = re.compile(r"project-state[\\/]+scripts[\\/]+state_hook\.py")
 EDIT_TOOLS = ("Edit", "Write", "MultiEdit", "NotebookEdit",
               "fs_write", "fsWrite", "write", "fs_append", "str_replace", "delete_file")  # the second row is Kiro's
 SHELL_TOOLS = ("Bash", "execute_bash", "execute_cmd", "shell")  # Kiro sends no tool_use_id: start and end pair in order
@@ -118,12 +124,14 @@ def _read_text(path):
     """Text of a state file, or None when unreadable. Undecodable bytes become U+FFFD, so a stray cp1252 byte or a
     UTF-16 file (PowerShell redirection) never hides the check report or a secret."""
     try:
-        data = Path(path).read_bytes()
+        return decode(Path(path).read_bytes())
     except OSError:
         return None
-    if data.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)):
-        return data.decode("utf-16", errors="replace")
-    return data.decode("utf-8", errors="replace")
+
+
+def decode(data, errors="replace"):
+    utf16 = data.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE))
+    return data.decode("utf-16" if utf16 else "utf-8-sig", errors=errors)
 
 
 def load_state(project_dir):
@@ -140,8 +148,8 @@ def parse_meta(text):
     return meta
 
 
-def structure_problems(text):
-    """Short messages for where STATE.md departs from the template; [] when it follows it."""
+def _sections(text):
+    """{heading: its lines, right-stripped} for the `## ` sections."""
     sections, current = {}, None
     for raw in text.splitlines():
         line = raw.rstrip()
@@ -149,6 +157,16 @@ def structure_problems(text):
             current = sections.setdefault(line[3:].strip(), [])
         elif current is not None:
             current.append(line)
+    return sections
+
+
+def _done_items(sections):
+    return [line for line in sections.get("Done", []) if line.startswith("- ") and line != "- (none)"]
+
+
+def structure_problems(text):
+    """Short messages for where STATE.md departs from the template; [] when it follows it."""
+    sections = _sections(text)
     problems = [f"missing section `## {name}`" for name in REQUIRED_SECTIONS if name not in sections]
     meta = parse_meta(text)
     try:
@@ -157,9 +175,8 @@ def structure_problems(text):
         problems.append("`updated:` line missing or not YYYY-MM-DD")
     if not HEAD_PATTERN.fullmatch(meta.get("head", "")):
         problems.append("`head:` line missing or not a short git sha")
-    done = sum(1 for line in sections.get("Done", []) if line.startswith("- ") and line != "- (none)")
-    undated = sum(1 for line in sections.get("Done", [])
-                  if line.startswith("- ") and line != "- (none)" and not DATED_ITEM.match(line))
+    done = len(_done_items(sections))
+    undated = sum(1 for line in _done_items(sections) if not DATED_ITEM.match(line))
     if undated:
         problems.append(f"Done has {undated} line(s) without a leading YYYY-MM-DD date")
     if done > DONE_CAP:
@@ -173,7 +190,7 @@ def structure_problems(text):
                         "finish `/project-state init`")
     if len(text) > MAX_INJECT_CHARS:
         problems.append(f"{len(text)} characters (max {MAX_INJECT_CHARS}; session start cuts the rest); "
-                        "shorten the longest blocks or archive the oldest Done items")
+                        "cut in the order of update step 2")
     return problems
 
 
@@ -323,7 +340,7 @@ def _project_registers_hooks(project_dir):
             text = (Path(project_dir) / ".claude" / name).read_text(encoding="utf-8")
         except OSError:
             continue
-        if "state_hook.py" in text:
+        if OWN_HOOK.search(text):
             return True
     return False
 
@@ -342,6 +359,32 @@ def offer_init(project_dir):
     }}
 
 
+def _board():
+    """The board module beside this script, loaded only by the calls that need it; None when it cannot load, so a
+    damaged copy costs the board line and never the state."""
+    try:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import board
+        return board
+    except Exception:
+        return None
+    finally:
+        sys.path.pop(0)
+
+
+def _has_board(project_dir):
+    root = Path(project_dir) / STATE_REL
+    return (root / "tickets").is_dir() or (root / "board.json").is_file()
+
+
+def board_note(project_dir):
+    """The board's one-line summary for session start; None without a board or when it cannot be read."""
+    try:
+        return _board().summary(project_dir) if _has_board(project_dir) else None
+    except Exception:  # the state itself must still be injected
+        return None
+
+
 def build_session_start(payload, project_dir, today, drift_threshold=DRIFT_COMMITS):
     text = load_state(project_dir)
     if text is None:
@@ -357,6 +400,9 @@ def build_session_start(payload, project_dir, today, drift_threshold=DRIFT_COMMI
         if note:
             parts.append(note)
         parts.append(fit_state(text))
+        board = board_note(project_dir)
+        if board:
+            parts.append(board)
         parts.append("Cold details (decisions, rejected options): .claude/state/DECISIONS.md, read it when needed.")
         parts.append(NO_ANNOUNCE_RULE if payload.get("source") == "compact" else ANNOUNCE_RULE)
         body = "\n\n".join(parts)
@@ -509,9 +555,78 @@ def track_bash_start(payload, journal_dir):
         _append(journal, "bash-start", payload.get("tool_use_id", ""))
 
 
+def _covered_lines(text, part):
+    """The whole lines of `text` under the first `part` in it; "" when it is not there."""
+    at = text.find(part)
+    if at < 0:
+        return ""
+    end = text.find("\n", at + len(part.rstrip("\n")))
+    return text[text.rfind("\n", 0, at) + 1:end if end >= 0 else len(text)]
+
+
+def _unarchived_removals(before, after, state_dir):
+    """The Done items of `before` that `after` removes and no archive file holds. A new item with the same date or the
+    same text is the old one reworded, and one whose text stands in another section has only moved. An item that is
+    unfilled or holds a secret need not be archived."""
+    old, new = Counter(_done_items(_sections(before))), Counter(_done_items(_sections(after)))
+    added = list((new - old).elements())
+    elsewhere = [line for name, lines in _sections(after).items() if name != "Done" for line in lines]
+    archived = {line.rstrip() for path in (state_dir / "archive").glob("*.md") if path.name != PREV_STATE.name
+                for line in (_read_text(path) or "").splitlines()}
+    lost = []
+    for item in (old - new).elements():
+        if item in archived or find_secrets(item) or UNFILLED.fullmatch(item):
+            continue
+        dated = DATED_ITEM.match(item)
+        words = item[dated.end() if dated else 2:].strip()
+        same = next((line for line in added if words in line or (dated and line.startswith(dated.group()))), None)
+        if same is not None:
+            added.remove(same)
+        elif not words or not any(words in line for line in elsewhere):
+            lost.append(item)
+    return lost
+
+
+def _lost_records(tool, tool_input, target, state_dir):
+    """Why this write to `target` would lose records, naming the right action; None when it would not."""
+    is_state, is_log = target == state_dir / STATE_FILE, target == state_dir / DECISIONS_FILE
+    is_archive = state_dir / "archive" in target.parents
+    if is_state and (tool == "Write" or not target.exists()):
+        return ("STATE.md is never created or overwritten by hand. If it is missing, run `/project-state init`, which "
+                "creates it from the template; if it exists, change it with Edit, block by block.")
+    if tool == "Write":
+        if target.exists() and (is_log or is_archive):
+            return f"{target.name} holds records: add to it with Edit and keep every line it has."
+        return None
+    if not (is_state or is_log or is_archive):
+        return None
+    before = (_read_text(target) or "").replace("\r\n", "\n")
+    after = before
+    for edit in tool_input.get("edits") or [tool_input]:
+        old, new = ((edit.get(key) or "").replace("\r\n", "\n") for key in ("old_string", "new_string"))
+        if (is_log or is_archive) and old not in new and not find_secrets(_covered_lines(after, old)):
+            how = "A change of mind is a new entry that names the entry it replaces." if is_log else "Add after it."
+            return f"{target.name} is append-only: keep old_string inside new_string. {how}"
+        after = after.replace(old, new, -1 if edit.get("replace_all") else 1)
+    lost = _unarchived_removals(before, after, state_dir) if is_state else []
+    if lost:
+        dates = ", ".join(sorted({m.group()[2:] for m in map(DATED_ITEM.match, lost) if m})) or "none"
+        return (f"This edit removes {len(lost)} Done item(s) that no file in .claude/state/archive/ holds (dates: "
+                f"{dates}). First add each line as it is to archive/YYYY-MM.md, the month of its date, then remove it "
+                "from STATE.md. An item moving back to another section is written there first, keeping its whole "
+                "text after the date (add `check failed: ...` after it), then removed from Done.")
+    return None
+
+
+def _deny(reason):
+    return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
+                                   "permissionDecisionReason": reason}}
+
+
 def guard_state_write(payload, project_dir, journal_dir):
-    """PreToolUse on GUARDED_TOOLS: the deny answer when the new text for a file under .claude/state/ holds a secret,
-    naming only its kind; otherwise None, after keeping a copy of a STATE.md that another session wrote."""
+    """PreToolUse on GUARDED_TOOLS: the deny answer when the new text for a file under .claude/state/ holds a secret
+    (naming only its kind) or the write would lose records; otherwise None, after keeping a copy of a STATE.md that
+    another session wrote."""
     tool_input = payload.get("tool_input") or {}
     state_dir = (Path(project_dir) / STATE_REL).resolve()
     target = (Path(project_dir) / tool_input.get("file_path", "")).resolve()
@@ -521,13 +636,14 @@ def guard_state_write(payload, project_dir, journal_dir):
     new_text = "\n".join(part.get(key) or "" for part in parts for key in ("content", "new_string"))
     kinds = sorted({kind for _n, kind in find_secrets(new_text)})
     if kinds:
-        return {"hookSpecificOutput": {
-            "hookEventName": "PreToolUse",
-            "permissionDecision": "deny",
-            "permissionDecisionReason": (
-                f"Possible secret ({', '.join(kinds)}) in the new text for a project-state file. Write where it lives "
-                "instead of the value, then retry."),
-        }}
+        return _deny(f"Possible secret ({', '.join(kinds)}) in the new text for a project-state file. Write where it "
+                     "lives instead of the value, then retry.")
+    try:
+        reason = _lost_records(payload.get("tool_name"), tool_input, target, state_dir)
+    except Exception:  # fail open: the write goes on, and the copy below is still made
+        reason = None
+    if reason:
+        return _deny(reason)
     if target == state_dir / STATE_FILE and target.exists():
         last_own = max((t for t, kind, _ in _read_journal(_journal_path(payload, journal_dir)) if kind == "state"),
                        default=None)
@@ -609,7 +725,7 @@ def stop_decision(payload, project_dir, marker_dir, journal_dir=None):
     leaks = [f"{name}:{n} ({kind})" for name, n, kind in _secret_hits(project_dir)]
     if leaks:
         return {"decision": "block", "reason": (
-            "Possible secret in the committed state files: " + ", ".join(leaks) +
+            "Possible secret in the state files under .claude/state/: " + ", ".join(leaks) +
             ". Remove the value (refer to where it lives instead), then finish.")}
 
     marker = Path(marker_dir) / _session_key(payload)
@@ -643,8 +759,11 @@ def stop_decision(payload, project_dir, marker_dir, journal_dir=None):
     if causes:
         problems.append(" and ".join(causes) + ": update .claude/state/STATE.md "
                         "(in progress, next, done, open questions, last session, `updated:` and `head:` lines) "
-                        "and log any decision in DECISIONS.md. Re-read it first and change only lines about "
-                        "this session's work: other sessions may be working here too.")
+                        "and log in DECISIONS.md a decision that passes update step 5. Re-read STATE.md first and "
+                        "change only lines about "
+                        "this session's work: other sessions may be working here too."
+                        + (" Bring the ticket up to date too (board.py note, done or block)."
+                           if (Path(project_dir) / STATE_REL / "tickets").is_dir() else ""))
     if not problems:
         return None
     try:
@@ -656,7 +775,7 @@ def stop_decision(payload, project_dir, marker_dir, journal_dir=None):
 
 
 def check_report(project_dir, today):
-    """The `check` subcommand's report: line cap, structure, freshness, secret locations."""
+    """The `check` subcommand's report: line cap, structure, freshness, board problems, secret locations."""
     text = load_state(project_dir)
     if text is None:
         return "No .claude/state/STATE.md found. Run `/project-state init` to create it.\n"
@@ -675,6 +794,13 @@ def check_report(project_dir, today):
         else "Freshness: date ok; commits not checked (no git history to compare)"]
     if counts is not None and not diverged:
         lines.append(f"Commits since head: {counts[1]}")
+    if _has_board(project_dir):
+        board = _board()
+        try:
+            found = board.problems(project_dir) if board else ["board.py beside state_hook.py cannot be loaded"]
+        except Exception as exc:  # the rest of the report must still be printed
+            found = [f"cannot be checked ({type(exc).__name__})"]
+        lines += [f"Board: {p}" for p in found] or ["Board: ok"]
     lines += [f"Secret: {name}:{n}" for name, n, _kind in _secret_hits(project_dir)] or ["Secrets: none"]
     return "\n".join(lines) + "\n"
 
@@ -682,7 +808,8 @@ def check_report(project_dir, today):
 def pre_compact_text():
     return ("When summarizing, keep verbatim: the current goal, the task in progress, the next steps, and any "
             "decision made this session. .claude/state/STATE.md is the source of truth and is reloaded after "
-            "compaction; record anything the summary would lose there first. If the conversation holds a "
+            "compaction; record anything the summary would lose there first, and a decision about a running ticket in "
+            "that ticket. If the conversation holds a "
             "`## Facts` block, keep it verbatim in the summary.")
 
 
@@ -724,9 +851,12 @@ def main(argv, stdin, stdout, stderr=None):
             if _project_registers_hooks(project_dir):
                 return 0
             if load_state(project_dir) is None:
-                if sub == "session-start" and not _opted_out(project_dir):
+                if _opted_out(project_dir):
+                    return 0
+                if sub == "session-start":
                     stdout.write(json.dumps(offer_init(project_dir)))
-                return 0
+                if sub != "track-bash":  # the guard still runs: STATE.md is not to be created by hand
+                    return 0
         journal_dir = Path(tempfile.gettempdir()) / JOURNAL_DIR
         if sub == "track-bash":
             if payload.get("tool_name") in GUARDED_TOOLS:
@@ -761,4 +891,6 @@ def main(argv, stdin, stdout, stderr=None):
 
 
 if __name__ == "__main__":
+    for stream in (sys.stdout, sys.stderr):
+        stream.reconfigure(encoding="utf-8", errors="backslashreplace")  # state text can hold any language
     sys.exit(main(sys.argv[1:], sys.stdin, sys.stdout))

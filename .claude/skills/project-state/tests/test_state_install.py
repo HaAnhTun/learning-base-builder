@@ -2,13 +2,14 @@
 import importlib.util
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
 
 import pytest
 
-SKILL = Path(__file__).resolve().parent.parent / ".claude" / "skills" / "project-state"
+SKILL = Path(__file__).resolve().parent.parent
 spec = importlib.util.spec_from_file_location("state_install", SKILL / "scripts" / "install.py")
 inst = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(inst)
@@ -125,11 +126,70 @@ def test_both_update_procedures_hold_the_same_merge_and_gate_rules():
     rules = ("never record work this session did not do", "whichever session wrote them",
              "The session that writes last merges", "every line you added or changed traces to a step 1 item",
              "Done as one `- ` line",
-             "the first two rules of step 2 hold", "that file holds what was cut")
+             "the first two rules of step 2 hold", "that file holds what was cut",
+             "even below 10, until the file is under the caps", "git diff --cached --name-only",
+             "to an existing DECISIONS.md or archive file with Edit after its last entry, never with Write or a "
+             "rewrite; if the Edit fails, re-read and redo it, at most 3 times",
+             "at most 3 times; then tell the user which lines were not written",
+             "`id item -> file:line` or `id item -> left out: reason` (item: a few words)",
+             "End by asking the user to name what is wrong or missing; correct that at once (step 2), but do not wait "
+             "for an answer.",
+             "its date in YYYY-MM-DD form", "Keep Next ordered, at most 7",
+             "Of DECISIONS.md and the archive, re-read only the entries you added",
+             "earlier DECISIONS.md entries are unchanged, except a secret (your edits show it)",
+             "Done when every request and result since the last update was walked through and each item has an "
+             "id, or the list says nothing to record")
     for text in (skill, kiro):
         assert [r for r in rules if r not in text] == []
     assert "fails when the lines it replaces have changed" in skill and "cksum" not in skill  # no compare with a copy
     assert "Kiro keeps no copy of what you overwrite" in kiro
+    assert '`python "{install}" --kiro` from the project root' in kiro
+    assert "Yes: run it and go on with this step. No: stop and give the user the step 1 list." in kiro
+
+
+def test_init_is_done_only_when_the_whole_check_passes():
+    skill = (SKILL / "SKILL.md").read_text(encoding="utf-8")
+    init = skill.split("\n## init")[1].split("\n## resume")[0]
+    needles = ("`check` must also show no OVER, `Structure: ok` and `Secrets: none`: fix and rerun at most 3 times",
+               "or as failing the step 3 gate; if nothing is, go to step 4",
+               "Every source path written was opened or listed by a command in this run.")
+    assert [n for n in needles if n not in init] == []
+
+
+def test_the_board_guide_and_the_kiro_copy_hold_the_same_ticket_rules():
+    guide = (SKILL / "references" / "board.md").read_text(encoding="utf-8")
+    kiro = (SKILL / "assets" / "KIRO-update.md").read_text(encoding="utf-8")
+    rules = ("look in the `load` output first. Use an existing or linked ticket that covers the work.",
+             "When a tracker is linked, first search its folder for the subject (grep its `title:` lines, output cut "
+             "to 20 lines), so no second ticket is made. New work:",
+             "Already doing: compare its last Log lines and Done when with `git status --short` and "
+             "`git log -5 --oneline`, note any difference on the ticket, go on at step 4.",
+             "Done when the work has one ticket id", "prints `is doing`", "half-way point", "(replaced ",
+             "Assumed: ... because ...", "mark each `Assumed:` line `confirmed` or `wrong: ...`",
+             "leave the ticket `doing`", "at most 3 times",
+             "write its three sections, `start` it unless it is doing, check its Done when, then `done`",
+             "read only here: never run `start`, `note`, `block` or `done` on its id",
+             "run the command again if the change is missing",
+             "Done when the Log has a line for each decision, dead end and half-way point so far.")
+    for text in (guide, kiro):
+        assert [r for r in rules if r not in text] == []
+    tickets = kiro.split("## Tickets")[1]
+    assert re.findall(r"(?m)^(\d)\. .*\. Done when [^\n]+$", tickets) == ["1", "2", "3", "4", "5"]
+
+
+def test_every_copy_of_the_ticket_trigger_has_the_same_conditions_and_exemption():
+    needles = ("more than one step", "changes files over more than one turn", "may outlive the session",
+               "in the same turn")
+    for name in ("references/board.md", "assets/CLAUDE-block.md", "assets/KIRO-update.md"):
+        text = (SKILL / name).read_text(encoding="utf-8")
+        assert [n for n in needles if n not in text] == [], name
+
+
+def test_the_claude_md_block_states_no_rule_of_its_own():
+    skill = (SKILL / "SKILL.md").read_text(encoding="utf-8")
+    block = (SKILL / "assets" / "CLAUDE-block.md").read_text(encoding="utf-8")
+    for needle in ("when a Stop hook asks", "propose a hook or code check"):
+        assert needle in skill and needle in block, needle
 
 
 def test_malformed_settings_json_aborts_without_writing(project):
@@ -201,7 +261,7 @@ def write_stop_entry(project, *hooks):
 
 def test_mixed_entry_keeps_the_users_hook(project):
     write_stop_entry(project, {"type": "command", "command": "echo", "args": ["hi"]},
-                     {"type": "command", "command": "python", "args": ["x/state_hook.py", "stop"]})
+                     {"type": "command", "command": "python", "args": ["x/project-state/scripts/state_hook.py", "stop"]})
     inst.install(project, skill_dir=SKILL)
     entries = settings(project)["hooks"]["Stop"]
     assert entries[0] == {"hooks": [{"type": "command", "command": "echo", "args": ["hi"]}]}
@@ -209,10 +269,37 @@ def test_mixed_entry_keeps_the_users_hook(project):
 
 
 def test_hook_in_command_form_is_replaced_not_doubled(project):
-    write_stop_entry(project, {"type": "command", "command": "python x/state_hook.py stop"})
+    write_stop_entry(project, {"type": "command", "command": "python x/project-state/scripts/state_hook.py stop"})
     inst.install(project, skill_dir=SKILL)
     entries = settings(project)["hooks"]["Stop"]
     assert len(entries) == 1 and len(ours(entries)) == 1
+
+
+def test_a_foreign_hook_with_a_similar_script_name_survives_a_reinstall(project):
+    theirs = {"type": "command", "command": "python", "args": ["tools/game_state_hook.py", "stop"]}
+    old = {"type": "command", "command": "python", "args": ["x\\project-state\\scripts\\state_hook.py", "stop"]}
+    write_stop_entry(project, theirs, old)
+    inst.install(project, skill_dir=SKILL)
+    inst.install(project, skill_dir=SKILL)
+    entries = settings(project)["hooks"]["Stop"]
+    assert entries[0] == {"hooks": [theirs]}
+    assert len(entries) == 2 and len(ours(entries[1:])) == 1
+
+
+def test_a_second_user_install_from_a_folder_of_another_name_doubles_nothing(tmp_path, monkeypatch):
+    monkeypatch.setattr(inst, "SKILL_DIR", tmp_path / "my-checkout")
+    script = str((tmp_path / "my-checkout" / "scripts" / "state_hook.py").resolve())
+    # Windows: the same file written with other slashes and another case
+    written = script.upper().replace("\\", "/") if os.name == "nt" else script
+    theirs = {"type": "command", "command": "python", "args": [str(tmp_path / "other/scripts/state_hook.py"), "stop"]}
+    by_hand = {"type": "command", "command": f'python "{written}" stop --user'}
+    path = tmp_path / "settings.json"
+    path.write_text(json.dumps({"hooks": {"Stop": [{"hooks": [theirs, by_hand]}]}}), encoding="utf-8")
+    inst.install_user_hooks(path)
+    inst.install_user_hooks(path)
+    hooks = json.loads(path.read_text(encoding="utf-8"))["hooks"]
+    assert hooks["Stop"][0] == {"hooks": [theirs]} and len(hooks["Stop"]) == 2
+    assert all(len(hooks[event]) == 1 for event in ("SessionStart", "PreCompact", "PreToolUse", "PostToolUse"))
 
 
 def test_changed_files_are_backed_up_and_the_backup_is_named(project, capsys):
@@ -224,6 +311,16 @@ def test_changed_files_are_backed_up_and_the_backup_is_named(project, capsys):
     for backup, content in ((project / ".claude/settings.json.project-state.bak", old),
                             (project / "CLAUDE.md.project-state.bak", b"# Mine\r\n")):
         assert backup.read_bytes() == content and str(backup) in out
+
+
+@pytest.mark.parametrize("end", ["\n", "\r\n"])
+def test_a_changed_file_keeps_its_line_ends(project, end):
+    path = project / "CLAUDE.md"
+    path.write_bytes(f"# Rules{end}keep{end}".encode())
+    inst.install(project, skill_dir=SKILL)
+    data = path.read_bytes()
+    assert b"project-state:begin" in data
+    assert data.count(b"\r\n") == (data.count(b"\n") if end == "\r\n" else 0)
 
 
 def test_no_backup_when_nothing_changes(project):
@@ -295,6 +392,9 @@ def test_kiro_steering_carries_the_update_procedure(project):
     inst.install(project, skill_dir=SKILL, kiro=True)
     steering = (project / ".kiro" / "steering" / "project-state.md").read_text(encoding="utf-8")
     for needle in ("Re-read", "this session's", "`updated:`", "`head:`", "evidence", "DECISIONS.md",
-                   "Last session", "state_hook.py\" check", "Done when"):
+                   "Last session", "state_hook.py\" check", "Done when", "scripts/board.py\" load"):
         assert needle in steering, needle
+    assert "{board}" not in steering and "{script}" not in steering and "{install}" not in steering
     assert "${" not in steering and "<" not in steering.replace("<!--", "")
+    install_script = (SKILL / "scripts" / "install.py").resolve().as_posix()
+    assert f'`python "{install_script}" --kiro` from the project root' in steering

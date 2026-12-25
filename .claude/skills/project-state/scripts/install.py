@@ -9,15 +9,20 @@ Usage: python install.py [project_dir]                 state files + hooks in th
 Creates .claude/state/{STATE.md,DECISIONS.md} when missing, merges its hooks into
 .claude/settings.json without touching other keys, and writes the working-agreement block into CLAUDE.md.
 Safe to run again: it replaces its own entries and never overwrites existing state. A settings.json or CLAUDE.md it
-changes is first copied to `<name>.project-state.bak` beside it.
+changes is first copied to `<name>.project-state.bak` beside it. Its own entries are the hooks whose script is in a
+project-state folder or is the one being installed.
 """
 import json
+import os
 import re
 import shutil
 import subprocess
 import sys
 from datetime import date
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from state_hook import OWN_HOOK  # noqa: E402  (one owner for how this skill's hook is recognized)
 
 SKILL_DIR = Path(__file__).resolve().parent.parent
 BLOCK_RE = re.compile(r"<!-- project-state:begin -->.*?<!-- project-state:end -->", re.S)
@@ -42,16 +47,26 @@ def _head(project_dir):
     return proc.stdout.strip() if proc.returncode == 0 and proc.stdout.strip() else "unknown"
 
 
-def _is_ours(hook):
-    return "state_hook.py" in " ".join([hook.get("command", ""), *hook.get("args", [])])
+def _path_key(path):
+    return os.path.normcase(os.path.normpath(path))  # on Windows slashes and case do not tell two paths apart
 
 
-def _without_ours(entries):
+def _is_ours(hook, script):
+    """True for a hook that runs this skill: a script in a project-state folder, or exactly the one being installed
+    (the skill folder may carry another name)."""
+    command, args = hook.get("command", ""), hook.get("args", [])
+    if OWN_HOOK.search(" ".join([command, *args])):
+        return True
+    words = [*args, *(quoted or bare for quoted, bare in re.findall(r'"([^"]*)"|(\S+)', command))]
+    return _path_key(script) in map(_path_key, words)
+
+
+def _without_ours(entries, script):
     """The entries minus this skill's hooks; an entry goes only when none of its hooks is left."""
     kept = []
     for entry in entries:
         hooks = entry.get("hooks", [])
-        others = [h for h in hooks if not _is_ours(h)]
+        others = [h for h in hooks if not _is_ours(h, script)]
         if len(others) == len(hooks):
             kept.append(entry)
         elif others:
@@ -60,14 +75,17 @@ def _without_ours(entries):
 
 
 def _replace_text(path, text):
-    """Write `text` when it differs from the file, after a copy of the old version."""
+    """Write `text` when it differs from the file, after a copy of the old version. The file keeps its line ends."""
+    newline = None  # a new file gets the line ends of the platform
     if path.exists():
+        newline = "\r\n" if b"\r\n" in path.read_bytes() else "\n"
         if path.read_text(encoding="utf-8") == text:
             return
         backup = path.with_name(path.name + ".project-state.bak")
         shutil.copyfile(path, backup)
         print(f"previous version kept in {backup}")
-    path.write_text(text, encoding="utf-8")
+    with path.open("w", encoding="utf-8", newline=newline) as f:
+        f.write(text)
 
 
 def _merge_settings(path, script=HOOK_SCRIPT, extra_args=()):
@@ -82,7 +100,7 @@ def _merge_settings(path, script=HOOK_SCRIPT, extra_args=()):
         data = {}
     hooks = data.setdefault("hooks", {})
     for event, (matcher, sub_args) in HOOKS.items():
-        entries = _without_ours(hooks.get(event, []))
+        entries = _without_ours(hooks.get(event, []), script)
         args = [script, *sub_args, *extra_args]
         entry = {"hooks": [{"type": "command", "command": "python", "args": args, "timeout": 15}]}
         if matcher:
@@ -127,6 +145,7 @@ def _write_kiro(project_dir, skill_dir):
     """Kiro reads hooks from .kiro/hooks/*.json and always-on instructions from .kiro/steering/*.md; this owns
     only its own file in each folder."""
     script = _kiro_script(project_dir, skill_dir)
+    board = script.removesuffix("state_hook.py") + "board.py"
     hooks = []
     for trigger, matcher, args in KIRO_HOOKS:
         hook = {"name": f"project-state {args[0]}", "trigger": trigger}
@@ -142,8 +161,10 @@ def _write_kiro(project_dir, skill_dir):
     block = (Path(skill_dir) / "assets" / "CLAUDE-block.md").read_text(encoding="utf-8")
     body = "\n".join(line for line in block.strip().splitlines() if not line.startswith("<!-- project-state:"))
     # Kiro may not load the skill itself, so the always-on steering carries its update procedure too
+    install_script = script.removesuffix("state_hook.py") + "install.py"
     update = (Path(skill_dir) / "assets" / "KIRO-update.md").read_text(encoding="utf-8")
-    body += "\n" + update.replace("{script}", script).rstrip()
+    update = update.replace("{install}", install_script)
+    body += "\n" + update.replace("{script}", script).replace("{board}", board).rstrip()
     steering = project_dir / ".kiro" / "steering" / "project-state.md"
     steering.parent.mkdir(parents=True, exist_ok=True)
     steering.write_text("---\ninclusion: always\n---\n" + body + "\n", encoding="utf-8")

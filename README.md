@@ -11,7 +11,7 @@ Claude Code chỉ đọc skill ở đúng một cấp, nên các nhóm dưới �
 | academy | [udemy-learning](.claude/skills/udemy-learning/README.md) | tay: `/udemy-learning` | Tải khóa Udemy (transcript, quiz, practice exam, tài liệu), xuất Markdown cho NotebookLM, làm quiz trong trình duyệt |
 | documents | [docs-to-md](.claude/skills/docs-to-md/README.vi.md) | tự động (bản Python) | Word / Excel / PDF / PowerPoint → Markdown, dùng khi cần bản Python hoặc sửa bộ chuyển đổi |
 | documents | docs-to-md-exe | tự động (mặc định trên Windows) | Như trên, bằng file exe đóng gói sẵn, không cần cài Python |
-| agent-workflow | project-state | tự động + hook | Giữ trạng thái làm việc qua các phiên trong `.claude/state/` |
+| agent-workflow | project-state | tự động + hook | Giữ trạng thái, ticket (WBS), quyết định và ghi chú qua các phiên trong `.claude/state/` |
 | agent-workflow | agent-orchestration, context-discipline, prompt-craft | tay | Tài liệu tham chiếu về điều phối agent, quản lý context, viết prompt ([hướng dẫn](docs/agent-skills.md)) |
 | agent-workflow | skill-auditor | tự động, hoặc `/skill-auditor <thư-mục-skill> [audit\|fix]` | Audit một skill hoặc bộ skill theo 3 tầng (skill, workflow, điều phối agent) và chuẩn CCAR-F của bốn skill trên; xuất report OK/NG/NA có bằng chứng được script kiểm chứng; sửa các finding đã duyệt rồi kiểm tra lại độc lập |
 
@@ -25,7 +25,7 @@ Claude Code chỉ đọc skill ở đúng một cấp, nên các nhóm dưới �
 .claude/state/               trạng thái làm việc (STATE.md, DECISIONS.md)
 scripts/link_skills.py       liên kết skill lên ~/.claude/skills/
 docs/agent-skills.md         hướng dẫn nhóm agent-workflow
-tests/                       test dùng chung: frontmatter mọi skill, project-state, link_skills
+tests/                       test dùng chung: frontmatter mọi skill, link_skills
 tests/bench/                 bộ benchmark agent (xem tests/bench/README.md)
 ```
 
@@ -50,7 +50,7 @@ project-state ở mức user còn cần đăng ký hook một lần: `python .cl
 ## Test
 
 ```bash
-python -m pytest                                  # tests/ và test của udemy-learning
+python -m pytest                                  # tests/ và test của project-state, udemy-learning, skill-auditor
 python -m pytest .claude/skills/docs-to-md/tests  # docs-to-md (chạy riêng: có conftest riêng)
 ```
 

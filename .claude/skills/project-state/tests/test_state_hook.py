@@ -6,17 +6,19 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import time
 from datetime import date
 from pathlib import Path
 
 import pytest
 
-SCRIPT = Path(__file__).resolve().parent.parent / ".claude" / "skills" / "project-state" / "scripts" / "state_hook.py"
+SCRIPT = Path(__file__).resolve().parent.parent / "scripts" / "state_hook.py"
 spec = importlib.util.spec_from_file_location("state_hook", SCRIPT)
 sh = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(sh)
 
+# Fake credentials below are split into two adjacent literals, so secret scanners do not flag this file.
 TODAY = date(2026, 11, 24)
 
 
@@ -323,11 +325,11 @@ def state_of_chars(n):
 # --- secret scan ---------------------------------------------------------------------------
 
 @pytest.mark.parametrize("line", [
-    "key: AKIAABCDEFGHIJKLMNOP",
+    "key: AK" "IAABCDEFGHIJKLMNOP",
     "token ghp_" + "a" * 36,
-    "-----BEGIN RSA PRIVATE KEY-----",
+    "-----BE" "GIN RSA PRIVATE KEY-----",
     "access_token: abcdef0123456789abcdef0123456789",
-    "password = 'hunter2hunter2hunter2'",
+    "pa" "ssword = 'hunter2hunter2hunter2'",
     "jwt eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.abcdefghijklmnop",
     "Authorization: Bearer abcdefghijklmnopqrstuvwxyz0123456789",
     "bearer " + "a" * 30,
@@ -337,11 +339,11 @@ def state_of_chars(n):
     '"refresh_token":"abcdef0123456789abcdef0123456789"',
     '  "api_key" : "abcdef0123456789abcdef0123456789",',
     '"client_secret": "wJalrXUtnFEMIK7MDENGbPxRfiCYEXAMPLEKEY"',
-    "secret: wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",  # the AWS documentation example, slashes included
-    "password: Xk3+9fA/QzL2mPq8RtYb7Uw1Vc",
-    "password: correcthorsebatterystaple",
+    "se" "cret: wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",  # the AWS documentation example, slashes included
+    "pa" "ssword: Xk3+9fA/QzL2mPq8RtYb7Uw1Vc",
+    "pa" "ssword: correcthorsebatterystaple",
     "api_key = sk_" + "live_abcdefghijklmnopqrstuvwx",  # split so push protection does not flag this fake key
-    "token: 1a2b3c4d5e6f7a8b9c0d.AbCdEf",
+    "to" "ken: 1a2b3c4d5e6f7a8b9c0d.AbCdEf",
     "cookie: sessionid=0123456789abcdef0123456789abcdef",
 ])
 def test_find_secrets_detects_common_shapes(line):
@@ -353,22 +355,22 @@ def test_find_secrets_ignores_plain_prose():
 
 
 @pytest.mark.parametrize("line", [
-    "token = config/udemy_session.json",
-    "api_key: .claude/secrets/udemy.json",
-    "password=config/local.yaml.example",
-    "access-token: from-keyring-entry-udemy",
-    "token: udemy_session.json",
-    "token: udemy_session2.json.",
-    "secret = 'config.local.yaml'",
-    "password: C:\\Users\\me\\secrets\\udemy_password_file",
+    "to" "ken = config/udemy_session.json",
+    "ap" "i_key: .claude/secrets/udemy.json",
+    "pa" "ssword=config/local.yaml.example",
+    "access-to" "ken: from-keyring-entry-udemy",
+    "to" "ken: udemy_session.json",
+    "to" "ken: udemy_session2.json.",
+    "se" "cret = 'config.local.yaml'",
+    "password: C:" "\\Users\\me\\secrets\\udemy_password_file",
     '"token": "config/udemy_session.json"',
     '"api_key": "from-the-keyring-entry-named-udemy"',
     "Bearer tokens expire after an hour.",
     "postgres://user:${DB_PASSWORD}@db/app",
     "Open http://localhost:3000/path and https://example.com:8080/x@y",
     "git clone ssh://git@github.com:22/org/repo.git",
-    "token: ./secrets/udemy_session",
-    "secret: .claude/secrets/udemy-token",
+    "to" "ken: ./secrets/udemy_session",
+    "se" "cret: .claude/secrets/udemy-token",
     "cookie: see config/cookies.txt for the browser session",
 ])
 def test_find_secrets_ignores_pointers_and_placeholders(line):
@@ -518,6 +520,7 @@ def test_char_cap_is_eight_thousand_characters():
     problems = sh.structure_problems(state_of_chars(8001))
     assert len(problems) == 1
     assert "8001" in problems[0] and "8000" in problems[0] and "characters" in problems[0]
+    assert "cut in the order of update step 2" in problems[0]
 
 
 def test_char_cap_counts_characters_not_bytes():
@@ -630,6 +633,7 @@ def test_stop_blocks_on_secret_every_time_without_echoing_it(repo, tmp_path):
         assert out["decision"] == "block"
         assert secret not in out["reason"]
         assert "STATE.md:5" in out["reason"]
+        assert "in the state files under .claude/state/" in out["reason"]
 
 
 def test_stop_secret_is_not_re_blocked_within_one_stop_chain(repo, tmp_path):
@@ -666,6 +670,7 @@ def test_stop_problems_share_one_nudge_per_session(repo, tmp_path):
     assert "lines (cap" in first["reason"]  # over the line cap
     assert "## Open questions" in first["reason"]  # structure
     assert "Files changed after STATE.md" in first["reason"]  # stale
+    assert "log in DECISIONS.md a decision that passes update step 5" in first["reason"]
     assert sh.stop_decision({"session_id": "s1"}, repo, marker) is None
 
 
@@ -687,7 +692,7 @@ def test_stop_nudges_when_state_over_char_cap_even_under_the_line_cap(repo, tmp_
 
 
 def test_stop_does_not_block_on_a_pointer_to_a_credential_file(repo, tmp_path):
-    write_state(repo, body=VALID_BODY + "token = config/udemy_session.json\n")
+    write_state(repo, body=VALID_BODY + "to" "ken = config/udemy_session.json\n")
     assert sh.stop_decision({"session_id": "s1"}, repo, tmp_path / "m") is None
 
 
@@ -910,9 +915,9 @@ def test_check_report_lists_secrets_in_the_archive_by_relative_path(repo):
     write_state(repo)
     archive = repo / ".claude" / "state" / "archive"
     archive.mkdir()
-    (archive / "2026-11.md").write_text("# Archive\nok\n" + "AKIAABCDEFGHIJKLMNOP\n", encoding="utf-8")
+    (archive / "2026-11.md").write_text("# Archive\nok\n" + "AK" "IAABCDEFGHIJKLMNOP\n", encoding="utf-8")
     report = sh.check_report(repo, TODAY)
-    assert "Secret: archive/2026-11.md:3" in report and "AKIAABCDEFGHIJKLMNOP" not in report
+    assert "Se" "cret: archive/2026-11.md:3" in report and "AK" "IAABCDEFGHIJKLMNOP" not in report
 
 
 def test_session_start_never_echoes_a_malformed_head_in_its_warning(repo):
@@ -928,12 +933,12 @@ def write_state_bytes(repo, name, data):
 
 
 def test_undecodable_state_files_still_get_a_report_and_a_secret_block(repo, tmp_path, monkeypatch):
-    key = "AKIAABCDEFGHIJKLMNOP"
+    key = "AK" "IAABCDEFGHIJKLMNOP"
     write_state_bytes(repo, "STATE.md", state_text().encode("utf-8") + b"caf\xe9\n")  # stray cp1252 byte
     write_state_bytes(repo, "DECISIONS.md", f"# Decisions\nkey {key} caf\xe9\n".encode("latin-1"))
     code, out = run_main(["check"], {}, repo, monkeypatch)
     assert code == 0
-    assert "STATE.md:" in out and "Secret: DECISIONS.md:2" in out and key not in out
+    assert "STATE.md:" in out and "Se" "cret: DECISIONS.md:2" in out and key not in out
     blocked = sh.stop_decision({"session_id": "s1"}, repo, tmp_path / "m")
     assert blocked["decision"] == "block"
     assert "DECISIONS.md:2" in blocked["reason"] and key not in blocked["reason"]
@@ -1073,6 +1078,18 @@ def test_main_decodes_bytes_stdin_with_replacement(repo, monkeypatch):
     assert "do not re-announce" in out.getvalue().lower()
 
 
+def test_check_and_kiro_session_start_print_any_language_on_a_legacy_code_page(repo):
+    write_state(repo, body=build_body({"Current state": "Bản đồ tiến độ.\n"}))
+    archive = repo / ".claude" / "state" / "archive"
+    archive.mkdir()
+    (archive / "kế-hoạch.md").write_text("AK" "IAABCDEFGHIJKLMNOP\n", encoding="utf-8")
+    env = {**os.environ, "PYTHONIOENCODING": "cp1252", "CLAUDE_PROJECT_DIR": str(repo)}
+    for args, needle in ((["check"], "archive/kế-hoạch.md:1"), (["session-start", "--kiro"], "Bản đồ tiến độ.")):
+        proc = subprocess.run([sys.executable, "-B", str(SCRIPT), *args], input=b"{}", env=env, capture_output=True,
+                              timeout=30)
+        assert needle in proc.stdout.decode("utf-8"), args
+
+
 def test_main_unknown_subcommand_is_harmless(repo, monkeypatch):
     code, out = run_main(["bogus"], {}, repo, monkeypatch)
     assert code == 0 and out == ""
@@ -1090,10 +1107,10 @@ def run_user(sub, project_dir, payload=None, optout=None, monkeypatch=None):
     return out.getvalue()
 
 
-def write_project_hooks(project_dir):
+def write_project_hooks(project_dir, script="x/project-state/scripts/state_hook.py"):
     (project_dir / ".claude").mkdir(exist_ok=True)
     (project_dir / ".claude" / "settings.json").write_text(json.dumps({"hooks": {"SessionStart": [{"hooks": [
-        {"type": "command", "command": "python", "args": ["x/state_hook.py", "session-start"]}]}]}}))
+        {"type": "command", "command": "python", "args": [script, "session-start"]}]}]}}))
 
 
 def test_user_mode_offers_init_once_when_no_state(tmp_path, monkeypatch):
@@ -1114,10 +1131,17 @@ def test_user_mode_silent_after_optout(tmp_path, monkeypatch):
     assert run_user("session-start", tmp_path, monkeypatch=monkeypatch) == ""
 
 
-def test_user_mode_silent_when_project_hooks_registered(repo, monkeypatch):
-    write_project_hooks(repo)
+@pytest.mark.parametrize("script", ["x/project-state/scripts/state_hook.py", "x\\project-state\\scripts\\state_hook.py"])
+def test_user_mode_silent_when_project_hooks_registered(repo, monkeypatch, script):
+    write_project_hooks(repo, script)
     for sub in ("session-start", "stop", "pre-compact"):
         assert run_user(sub, repo, optout=repo / "o.txt", monkeypatch=monkeypatch) == ""
+
+
+def test_a_foreign_hook_with_a_similar_script_name_does_not_silence_the_user_hooks(repo, monkeypatch):
+    write_state(repo)
+    write_project_hooks(repo, "tools/game_state_hook.py")
+    assert run_user("session-start", repo, optout=repo / "o.txt", monkeypatch=monkeypatch)
 
 
 def test_user_mode_injects_state_without_project_hooks(repo, monkeypatch):
@@ -1299,7 +1323,7 @@ def test_guard_denies_a_secret_without_echoing_it(repo, tmp_path, monkeypatch, t
 def test_guard_passes_pointers_removals_and_files_outside_the_state_directory(repo, tmp_path, monkeypatch):
     state = str(write_state(repo))
     for tool, tool_input in [
-            ("Write", {"file_path": state, "content": "token: config/credentials.local.yaml\n"}),
+            ("Edit", {"file_path": state, "old_string": "x", "new_string": "to" "ken: config/credentials.local.yaml\n"}),
             ("Edit", {"file_path": state, "old_string": GUARD_TOKEN, "new_string": "(see the key store)"}),
             ("Write", {"file_path": str(repo / "a.txt"), "content": GUARD_TOKEN})]:
         assert guard(repo, tmp_path, monkeypatch, tool, tool_input) == ""
@@ -1310,21 +1334,21 @@ def test_guard_copies_only_another_sessions_version_of_the_state(repo, tmp_path,
     sh.start_journal({"session_id": "s1"}, journal)
     state = write_state(repo)
     prev = state.parent / "archive" / "STATE.prev.md"
-    call = {"file_path": str(state), "content": "new"}
+    call = {"file_path": str(state), "old_string": "x", "new_string": "new"}
     guard(repo, tmp_path, monkeypatch, "Write", {"file_path": str(state.parent / "DECISIONS.md"), "content": "x"})
     assert not prev.exists()
 
     theirs = state.read_bytes()
-    assert guard(repo, tmp_path, monkeypatch, "Write", call) == ""
+    assert guard(repo, tmp_path, monkeypatch, "Edit", call) == ""
     assert prev.read_bytes() == theirs  # this session has not written the state yet
     edit(repo, journal, ".claude/state/STATE.md", content="mine")
-    guard(repo, tmp_path, monkeypatch, "Write", call)
+    guard(repo, tmp_path, monkeypatch, "Edit", call)
     assert prev.read_bytes() == theirs  # its own version never replaces the copy
 
     state.write_text("another session", encoding="utf-8")
     later = time.time() + 5
     os.utime(state, (later, later))
-    guard(repo, tmp_path, monkeypatch, "Write", call)
+    guard(repo, tmp_path, monkeypatch, "Edit", call)
     assert prev.read_text(encoding="utf-8") == "another session"
 
 
@@ -1347,6 +1371,9 @@ def test_session_begun_without_a_state_is_tracked_from_its_first_own_state_write
 
     def write(path, content):
         call = {"tool_name": "Write", "tool_input": {"file_path": str(path), "content": content}}
+        if path.name == "STATE.md":
+            call = {"tool_name": "Edit", "tool_input": {"file_path": str(path), "new_string": content,
+                                                        "old_string": path.read_text(encoding="utf-8")}}
         hook("track-bash", **call)
         path.write_text(content, encoding="utf-8")
         hook("track", **call)
@@ -1389,7 +1416,7 @@ def test_guard_treats_a_state_written_through_bash_as_its_own(repo, tmp_path, mo
     written = time.time_ns() // 1000 * 1000 + 1_000_000_100  # not a whole microsecond: the journal rounds it down
     os.utime(state, ns=(written, written))
     sh.track_tool(call, repo, journal)
-    guard(repo, tmp_path, monkeypatch, "Write", {"file_path": str(state), "content": "new"})
+    guard(repo, tmp_path, monkeypatch, "Edit", {"file_path": str(state), "old_string": "x", "new_string": "new"})
     assert not (state.parent / "archive" / "STATE.prev.md").exists()
 
 
@@ -1399,9 +1426,134 @@ def test_guard_never_copies_a_state_that_holds_a_secret(repo, tmp_path, monkeypa
     assert not (state.parent / "archive" / "STATE.prev.md").exists()
 
 
-def test_guard_without_a_state_file_allows_the_write(repo, tmp_path, monkeypatch):
+def denied(out):
+    """The deny reason in the guard's stdout; "" when the write is allowed."""
+    return json.loads(out)["hookSpecificOutput"]["permissionDecisionReason"] if out else ""
+
+
+def state_file(repo, name, text):
+    path = repo / ".claude" / "state" / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+@pytest.mark.parametrize("name", ["STATE.md", "DECISIONS.md", "archive/2026-11.md"])
+def test_guard_denies_a_write_over_a_record_file(repo, tmp_path, monkeypatch, name):
+    write_state(repo)
+    path = repo / ".claude" / "state" / name
+    path.parent.mkdir(exist_ok=True)
+    path.touch()
+    out = guard(repo, tmp_path, monkeypatch, "Write", {"file_path": str(path), "content": "new"})
+    assert "with Edit" in denied(out)
+
+
+def test_guard_allows_a_write_that_creates_a_new_record_file(repo, tmp_path, monkeypatch):
+    state_dir = write_state(repo).parent
+    for name in ("DECISIONS.md", "archive/2026-11.md", "tickets/W1.md"):
+        assert guard(repo, tmp_path, monkeypatch, "Write", {"file_path": str(state_dir / name), "content": "x"}) == ""
+
+
+@pytest.mark.parametrize("tool,fields", [("Write", {"content": "x"}), ("Edit", {"old_string": "", "new_string": "x"})])
+def test_guard_denies_creating_the_state_by_hand(repo, tmp_path, monkeypatch, tool, fields):
     target = repo / ".claude" / "state" / "STATE.md"
-    assert guard(repo, tmp_path, monkeypatch, "Write", {"file_path": str(target), "content": "x"}) == ""
+    out = guard(repo, tmp_path, monkeypatch, tool, {"file_path": str(target), **fields})
+    assert "/project-state init" in denied(out)
+
+
+def test_user_hooks_guard_a_folder_without_a_state_unless_declined(tmp_path, monkeypatch):
+    target = str(tmp_path / ".claude" / "state" / "STATE.md")
+    call = {"session_id": "s1", "tool_name": "Write", "tool_input": {"file_path": target, "content": "x"}}
+    optout = tmp_path / "optout.txt"
+    out = run_user("track-bash", tmp_path, call, optout=optout, monkeypatch=monkeypatch)
+    assert "/project-state init" in denied(out)
+    optout.write_text(str(tmp_path.resolve()) + "\n", encoding="utf-8")
+    assert run_user("track-bash", tmp_path, call, optout=optout, monkeypatch=monkeypatch) == ""
+
+
+DECISION = "# Decisions\n\n## 2026-11-01 Use SQLite\nstatus: active\n"
+
+
+def test_guard_keeps_the_decision_log_append_only(repo, tmp_path, monkeypatch):
+    write_state(repo)
+    log = str(state_file(repo, "DECISIONS.md", DECISION))
+    append = {"old_string": "status: active\n", "new_string": "status: active\n\n## 2026-11-24 Use Postgres\n"}
+    rewrite = {"old_string": "status: active", "new_string": "status: dropped"}
+    assert guard(repo, tmp_path, monkeypatch, "Edit", {"file_path": log, **append}) == ""
+    for tool, fields in (("Edit", rewrite), ("MultiEdit", {"edits": [append, rewrite]})):
+        assert "new entry" in denied(guard(repo, tmp_path, monkeypatch, tool, {"file_path": log, **fields}))
+
+
+def test_guard_keeps_the_archive_append_only(repo, tmp_path, monkeypatch):
+    write_state(repo)
+    archive = str(state_file(repo, "archive/2026-11.md", "# Done in November\n" + FIRST_DONE))
+    append = {"old_string": FIRST_DONE, "new_string": FIRST_DONE + "- 2026-11-23 Second thing (git log).\n"}
+    removal = {"old_string": FIRST_DONE, "new_string": ""}
+    assert guard(repo, tmp_path, monkeypatch, "Edit", {"file_path": archive, **append}) == ""
+    for tool, fields in (("Edit", removal), ("MultiEdit", {"edits": [append, removal]})):
+        assert "append-only" in denied(guard(repo, tmp_path, monkeypatch, tool, {"file_path": archive, **fields}))
+
+
+@pytest.mark.parametrize("name", ["DECISIONS.md", "archive/2026-11.md"])
+def test_guard_lets_a_secret_leave_a_record_file(repo, tmp_path, monkeypatch, name):
+    write_state(repo)
+    value = "abcdef0123456789abcdef"
+    log = str(state_file(repo, name, "# Records\n" + "to" f"ken: {value}\n"))
+    # old_string is the value alone: the line it sits on is what holds the secret
+    removal = {"file_path": log, "old_string": value, "new_string": "(see the key store)"}
+    assert guard(repo, tmp_path, monkeypatch, "Edit", removal) == ""
+
+
+FIRST_DONE = "- 2026-11-01 First thing (pytest: 3 passed).\n"
+TWO_DONE = "- 2026-11-23 Second thing (git log).\n" + FIRST_DONE
+
+
+def test_guard_denies_removing_a_done_item_until_it_is_archived(repo, tmp_path, monkeypatch):
+    state = write_state(repo, build_body({"Done": TWO_DONE}))
+    state_file(repo, "archive/STATE.prev.md", FIRST_DONE)  # the hook's own copy is not the archive
+    removal = {"file_path": str(state), "old_string": FIRST_DONE, "new_string": ""}
+    reason = denied(guard(repo, tmp_path, monkeypatch, "Edit", removal))
+    assert "archive/YYYY-MM.md" in reason and "2026-11-01" in reason and "First thing" not in reason
+    state_file(repo, "archive/2026-11.md", "# Done in November\n" + FIRST_DONE)
+    assert guard(repo, tmp_path, monkeypatch, "Edit", removal) == ""
+
+
+@pytest.mark.parametrize("old,new,allowed", [
+    ("First thing (pytest: 3 passed).", "The first thing, reworded (pytest: 3 passed).", True),  # same date
+    ("- 2026-11-01 First", "- 2026-11-02 First", True),  # same text, date corrected
+    (FIRST_DONE, "- 2026-11-24 Other work (ok).\n", False),  # another item takes its place
+    ("## Done\n", "## Done\n- 2026-11-24 Third thing (ok).\n", True),
+])
+def test_guard_tells_a_reworded_done_item_from_a_removed_one(repo, tmp_path, monkeypatch, old, new, allowed):
+    state = write_state(repo, build_body({"Done": TWO_DONE}))
+    out = guard(repo, tmp_path, monkeypatch, "Edit", {"file_path": str(state), "old_string": old, "new_string": new})
+    assert (out == "") is allowed
+
+
+@pytest.mark.parametrize("line", ["- ?", "- Set up CI ?", "- <what was finished>"])
+def test_guard_lets_an_unfilled_done_line_go(repo, tmp_path, monkeypatch, line):
+    state = write_state(repo, build_body({"Done": line + "\n"}))
+    call = {"file_path": str(state), "old_string": line, "new_string": "- (none)"}
+    assert guard(repo, tmp_path, monkeypatch, "Edit", call) == ""
+
+
+def test_guard_lets_a_done_item_move_back_to_in_progress(repo, tmp_path, monkeypatch):
+    moved = "- First thing (pytest: 3 passed). check failed: 1 error\n"
+    removal = {"old_string": FIRST_DONE, "new_string": ""}
+    state = write_state(repo, build_body({"Done": TWO_DONE}))
+    reason = denied(guard(repo, tmp_path, monkeypatch, "Edit", {"file_path": str(state), **removal}))
+    assert "written there first" in reason and "keeping its whole text after the date" in reason
+    edits = [removal, {"old_string": "## In progress\n- (none)\n", "new_string": "## In progress\n" + moved}]
+    assert guard(repo, tmp_path, monkeypatch, "MultiEdit", {"file_path": str(state), "edits": edits}) == ""
+    write_state(repo, build_body({"In progress": moved, "Done": TWO_DONE}))  # written there by an earlier edit
+    assert guard(repo, tmp_path, monkeypatch, "Edit", {"file_path": str(state), **removal}) == ""
+
+
+def test_guard_fails_open_when_the_record_check_breaks(repo, tmp_path, monkeypatch):
+    state = write_state(repo)
+    monkeypatch.setattr(sh, "_lost_records", None)  # calling it raises
+    assert guard(repo, tmp_path, monkeypatch, "Write", {"file_path": str(state), "content": "x"}) == ""
+    assert (state.parent / "archive" / "STATE.prev.md").exists()
 
 
 def test_track_bash_still_journals_the_start_of_a_bash_call(repo, tmp_path, monkeypatch):

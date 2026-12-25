@@ -4,7 +4,7 @@ Trong bộ bốn skill ở `.claude/skills/`, một skill chạy tự động (`
 
 | Skill | Việc làm | Cách dùng |
 |---|---|---|
-| `project-state` | Giữ state làm việc trong repo, tự nạp ở đầu phiên, tự cập nhật | Tự động: hook đầu phiên, cập nhật khi xong task/chốt quyết định; `/project-state init\|resume\|status` |
+| `project-state` | Giữ state, ticket (WBS), quyết định, lịch sử và ghi chú scratchpad trong repo, tự nạp ở đầu phiên, tự cập nhật | Tự động: hook đầu phiên, cập nhật khi xong task/chốt quyết định; `/project-state init\|load\|task\|resume\|status\|update` |
 | `context-discipline` | Ngân sách context, cắt tỉa output, giao việc khám phá cho subagent, fact block, nguồn trích dẫn | Gọi tay: `/context-discipline` |
 | `prompt-craft` | Viết prompt, system prompt, brief cho subagent, output có cấu trúc, retry | Gọi tay: `/prompt-craft` |
 | `agent-orchestration` | Chọn 1 hay nhiều agent, fan-out, xử lý lỗi, duyệt của người, checkpoint, đặt chỉ dẫn vào đúng tầng | Gọi tay: `/agent-orchestration` |
@@ -41,6 +41,10 @@ Skill áp các luật của bốn skill trên (nguồn: khóa CCAR, CCA-F D1-D5)
 - `.claude/state/STATE.md` (≤80 dòng và ≤8.000 ký tự): mục tiêu, trạng thái, việc đang làm, việc kế tiếp, việc đã xong, câu hỏi mở, ghi chú, tóm tắt phiên trước. Hook SessionStart nạp vào mọi phiên (startup, resume, clear, compact); nếu vượt giới hạn nạp thì cắt Done trước, rồi Current state và Goal & scope, rồi phần cuối của mục dài nhất còn lại; Last session luôn được giữ nguyên.
 - `.claude/state/DECISIONS.md`: nhật ký quyết định (ngày, quyết định, lý do, phương án bỏ). Chỉ thêm mục, đọc khi cần.
 - `.claude/state/archive/`: phần Done đã cũ.
+- Board (`scripts/board.py`, quy trình ở `references/board.md`), chỉ có khi dự án dùng ticket:
+  - `tickets/W1.2.md`: mỗi việc một file, id là vị trí trong WBS. `start` từ chối khi chưa ghi mục tiêu, cách kiểm chứng và quyết định trước khi làm; `done` bắt buộc có bằng chứng.
+  - `BOARD.md` và `HISTORY.md` do script ghi. `scratch/` chứa file gom từ scratchpad (`gather`), bỏ qua file giống secret, file nhị phân và link.
+  - `load` in những gì cần để làm tiếp, tối đa 6.000 ký tự. `link <thư-mục>` hiển thị ticket đã có ở nơi khác trong dự án, chỉ đọc.
 - Hook Stop chặn dừng đúng một lần nếu file làm việc đổi mà STATE.md chưa cập nhật, hoặc STATE.md quá 80 dòng hoặc 8.000 ký tự, hoặc có commit mới chạm file dự án sau `head:`. Nếu state chứa chuỗi giống secret thì chặn mỗi lần, không in giá trị ra.
 - Hook Stop còn kiểm **cấu trúc** STATE.md (đủ 8 mục bắt buộc, có `updated:` và `head:`, Done ≤10 mục, Next ≤7 mục) trong cùng lần nhắc một-lần-mỗi-phiên. Chạy tay: `python .claude/skills/project-state/scripts/state_hook.py check` in báo cáo (số dòng, cấu trúc, độ tươi, vị trí secret, không bao giờ in giá trị secret).
 - `check` và hook Stop còn báo `unfilled` khi STATE.md vẫn còn dòng mẫu `<...>` hoặc dấu `?` chưa điền.
@@ -62,5 +66,5 @@ Lưu ý: hook chỉ chạy sau khi bạn chấp nhận hộp thoại workspace t
 ## Kiểm thử
 
 ```bash
-python -m pytest tests/test_state_hook.py tests/test_state_install.py tests/test_skills_frontmatter.py
+python -m pytest .claude/skills/project-state/tests tests/test_skills_frontmatter.py
 ```
